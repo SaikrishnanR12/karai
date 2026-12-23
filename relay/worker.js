@@ -2,8 +2,11 @@
  * Karai's alarm relay, a small Cloudflare Worker. It passes an alarm from a boat to the family's
  * phones, and wakes phones whose page is closed. It cannot read an alarm: names and positions arrive
  * sealed with a key that only the family link holds. A "family" is a random id nobody can guess.
+ *
+ * It also keeps the shore watch. The boat leaves a sealed plan and one open number: the latest moment it
+ * should be back. If no "back" arrives by then, the relay sounds the alarm itself. The boat needs no signal.
  */
-const KINDS = ["alarm", "where", "clear", "test", "ready", "seen"];
+const KINDS = ["alarm", "where", "clear", "test", "ready", "seen", "watch", "back"], RINGS = ["alarm", "overdue"];
 const DAY = 86400000, MOST_PHONES = 8, KEEP = 60;
 /** Only real browser push services, so nobody can make the relay call other addresses. */
 const PUSH_HOST = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
@@ -46,25 +49,44 @@ export class FamilyLine {
       return new Response(null, { status: 101, webSocket: theirs });
     }
     const what = new URL(request.url).pathname.slice(1), body = await request.json(), say = (status, x) => new Response(JSON.stringify(x), { status });
-    if (what === "last") return say(200, { ok: true, last: (await this.recent()).filter((m) => ["alarm", "clear", "test"].includes(m.kind)).at(-1) || null });
+    if (what === "last") return say(200, { ok: true, last: (await this.recent()).filter((m) => ["alarm", "overdue", "clear", "back", "test"].includes(m.kind)).at(-1) || null });
     if (what === "join") return this.join(body, say);
     if (what === "leave") { await this.store.delete(`phone:${String(body.phone).slice(0, 40)}`); return say(200, { ok: true }); }
     if (!KINDS.includes(body.kind) || typeof body.box !== "string" || body.box.length > 3000) return say(400, { ok: false });
-    const message = { n: ((await this.store.get("n")) || 0) + 1, kind: body.kind, box: body.box, time: Date.now() };
+    const due = Number(body.due);
+    if (body.kind === "watch" && !(due > Date.now() + 30000 && due < Date.now() + 5 * DAY)) return say(400, { ok: false });
+    const result = await this.pass(body.kind, body.box, body.kind === "watch" ? { due } : {});
+    return say(200, { ok: true, open: this.state.getWebSockets().length, ...result });
+  }
+
+  /** Keep a message, hand it to every open page, and ring the closed phones when it matters. */
+  async pass(kind, box, more = {}) {
+    const message = { n: ((await this.store.get("n")) || 0) + 1, kind, box, time: Date.now(), ...more };
     const messages = [...(await this.recent()), message];
-    // Positions repeat, so only the newest is kept.
-    const kept = messages.filter((m) => m.kind !== "where" || m === message).slice(-KEEP);
+    // Positions and watches repeat, so only the newest is kept.
+    const kept = messages.filter((m) => !["where", "watch"].includes(m.kind) || m === message || m.kind !== kind).slice(-KEEP);
     await this.store.put({ n: message.n, messages: kept });
     for (const ws of this.state.getWebSockets()) { try { ws.send(JSON.stringify(message)); } catch { /* It has just closed. */ } }
     let phones = 0;
-    if (message.kind === "alarm" || message.kind === "test") phones = await this.ring();
+    if (RINGS.includes(kind) || kind === "test") phones = await this.ring();
     // Ring closed phones again every 30 seconds for ten minutes, until someone has seen it.
-    if (message.kind === "alarm") { await this.store.put("until", Date.now() + 600000); await this.store.setAlarm(Date.now() + 30000); }
-    if (message.kind === "seen" || message.kind === "clear") { const was = await this.store.get("until"); await this.store.delete("until"); await this.store.deleteAlarm(); if (message.kind === "clear" && was) await this.ring(); }
-    return say(200, { ok: true, open: this.state.getWebSockets().length, phones });
+    if (RINGS.includes(kind)) await this.store.put({ until: Date.now() + 600000, rang: true });
+    if (kind === "watch") await this.store.put("watch", { due: more.due, box });
+    if (kind === "back" || kind === "clear") await this.store.delete("watch");
+    if (kind === "seen") await this.store.delete("until");
+    // Everyone who heard the alarm must also hear that it is over.
+    if (kind === "back" || kind === "clear") { const rang = await this.store.get("rang"); await this.store.delete(["until", "rang"]); if (rang) await this.ring(); }
+    await this.next();
+    return { phones };
   }
 
-  async recent() { return ((await this.store.get("messages")) || []).filter((m) => m.time > Date.now() - DAY || m.kind === "ready"); }
+  /** One clock serves both jobs: ringing again, and the moment a boat is overdue. */
+  async next() {
+    const until = await this.store.get("until"), watch = await this.store.get("watch"), times = [until > Date.now() ? Date.now() + 30000 : null, watch ? watch.due : null].filter(Boolean);
+    if (times.length) await this.store.setAlarm(Math.min(...times)); else await this.store.deleteAlarm();
+  }
+
+  async recent() { return ((await this.store.get("messages")) || []).filter((m) => m.time > Date.now() - DAY || m.kind === "ready" || m.due > Date.now() - DAY); }
 
   async join({ phone, push }, say) {
     let host = "";
@@ -77,9 +99,11 @@ export class FamilyLine {
   }
 
   async alarm() {
-    const until = await this.store.get("until");
-    if (!until || Date.now() > until) { await this.store.delete("until"); return; }
-    await this.ring(); await this.store.setAlarm(Date.now() + 30000);
+    const watch = await this.store.get("watch"), until = await this.store.get("until");
+    // Silence. The boat has not said it is back, so its sealed plan becomes the alarm.
+    if (watch && watch.due <= Date.now() + 500) { await this.store.delete("watch"); await this.pass("overdue", watch.box); return; }
+    if (until > Date.now()) await this.ring(); else await this.store.delete("until");
+    await this.next();
   }
 
   /** Wake every phone. The push carries nothing: the phone then reads the sealed alarm itself. */

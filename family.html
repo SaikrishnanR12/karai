@@ -19,6 +19,7 @@
     <h1 id="title">Family alarm</h1>
     <p id="intro"></p>
     <button id="arm" type="button">Turn on the alarm</button>
+    <div id="get-app" hidden><p></p><a class="button"></a></div>
   </section>
   <section class="when-alarm" role="alert">
     <h1 id="alarm-title"></h1>
@@ -26,9 +27,12 @@
     <p id="tap" class="family-tap" hidden></p>
     <button id="seen" type="button"></button>
     <p id="told" role="status"></p>
+    <button id="home" type="button" class="when-late"></button>
     <div class="when-sos">
       <p id="first"></p>
       <div class="sos-acts"><a class="sos-act" href="tel:1554"><strong id="guard-name"></strong><span>1554</span></a><a class="sos-act" href="tel:112"><strong id="police-name"></strong><span>112</span></a></div>
+      <p id="facts" class="sos-facts"></p>
+      <figure id="drift" hidden><figcaption><strong id="drift-title"></strong> <span id="drift-line"></span></figcaption><svg role="img" aria-labelledby="drift-title drift-line"></svg><p id="drift-note" class="sos-small"></p></figure>
       <div class="sos-place"><strong id="place"></strong><span id="place-note"></span></div>
       <p><a id="map" class="button" target="_blank" rel="noopener"></a></p>
     </div>
@@ -36,6 +40,7 @@
   <section class="when-ready">
     <h1 id="ready-title"></h1>
     <p id="line" class="family-line" role="status"></p>
+    <p id="watch-line" class="sos-facts" hidden></p>
     <p id="volume" class="sos-signal"></p>
     <p id="open-note"></p>
     <p id="closed-note"></p>

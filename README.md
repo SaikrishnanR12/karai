@@ -22,8 +22,10 @@ It is an [open agentic website](https://github.com/cognizant-ai-labs/agentic-web
 - **Keeps someone on shore informed.** A shore link shows when the boat is due, whether the forecast got worse, and whom to call if it is late. The trip sits after the `#`, so it is not sent to this site's server.
 - **Replays a real cyclone.** See what the forecasts said as Cyclone Murasu passed Chennai in November 2026.
 - **Opens SOS.** One red button gives the Coast Guard's number (1554), police, fire and ambulance (112), and a message to the family with the phone's position. It works with no internet once the page has been opened before.
-- **Sounds an alarm on the family's phones.** Each person opens their own link once. After that, one press in SOS sounds a siren on their page or sends a notification if it is closed, shows where the boat is, and tells the boat who has seen it. This needs the relay below.
-- **Shows what changed.** After a question, the parts of the page that changed glow, and a detailed report is one press away.
+- **Asks first.** The page opens with a few questions: where from, when, back when, which boat. Nothing is guessed.
+- **Treats silence as the alarm.** Before leaving, the boat switches on Shore Watch. If nobody presses "I am back" by the time they set, the family's phones sound the siren by themselves, even if the boat's phone is dead, drowned or far out of range. [How it works](#when-there-is-no-signal).
+- **Sounds an alarm on the family's phones.** Each person opens their own link once. After that, one press in SOS sounds a siren, shows where the boat is, and tells the boat who has seen it. The Android app opens a red screen over the lock screen at full volume. This needs the relay below.
+- **Shows what changed.** After a question, or a move of the time bar, every value that changed blinks without disappearing. The chat opens only when someone asks for the detailed review.
 - **Answers with nothing to set up.** Karai's own helper answers in the chat with no AI, no account and no cost. People with an AI account can hand the chat to the three agents.
 
 ## The agents
@@ -59,7 +61,31 @@ Any site can use two read-only checks, `check_trip` and `find_good_times`. A fis
 
 It also says *Take care* when the wind blows against the current, builds quickly or turns, and when the cyclone list cannot be read. If any hour of the trip has no forecast, there is no answer. An answer also expires once the leaving time has passed.
 
-**SOS does not call or text by itself.** No web page can. It opens the phone's own dialler and messages, already filled in, and the person presses call or send. That needs a phone signal, and the family alarm needs internet, so the page also names VHF channel 16, the distress transmitter and flares. It has not been tried in a real emergency or with the Coast Guard.
+**SOS does not call or text by itself.** No web page can. It opens the phone's own dialler and messages, already filled in, and the person presses call or send. That needs a phone signal, and the family alarm needs internet, so the page also names VHF channel 16, satellite units (Nabhmitra and DAT) and flares. It has not been tried in a real emergency or with the Coast Guard.
+
+## When there is no signal
+
+A phone cannot reach the shore from deep sea. No website or app can change that. To call for help from there, a boat needs a satellite unit such as India's [Nabhmitra](https://ddindia.co.in/2026/07/one-lakh-fishing-vessels-to-be-fitted-with-transponders-developed-by-isro-soon/) or [DAT-SG](https://www.isro.gov.in/Second_Generation_DistressAlertTransmitter.html), and Karai says so. What Karai adds is a way for help to start **without any message from the boat**:
+
+1. **Shore Watch.** While there is still a signal, the boat's phone leaves a sealed trip plan and a time with the relay. If "I am back" does not arrive by then, the relay sends the alarm itself. The Android app also keeps the time on the family's phone, so it sounds there even if that phone has lost its own internet.
+2. **Where to look first.** The family's page opens the sealed plan and imagines 300 boats like theirs with a dead engine, each stopping at a different moment of the trip. It moves them with the forecast wind and current, and draws where they would be now, in 3 hours and in 6 hours.
+3. **Boat to boat.** SOS becomes a code on the screen. Another boat's phone camera reads it with no internet, and passes the alarm to the family when that phone next has a signal.
+4. **With the phone alone.** SOS flashes in Morse code on the screen, and the way home is given as a direction and a distance from GPS, which needs no signal.
+
+The drift follows published measurements of small open skiffs in the tropical Pacific, which moved at [about 4 to 8 percent of the wind speed](https://www.sciencedirect.com/science/article/abs/pii/S0141118713001004). It is an estimate. The coast is a straight line in it, and it has not been compared with a real search. The Coast Guard has better tools, and the page tells the family to give them the facts.
+
+### Compared with what exists
+
+| | Works from deep sea with no phone signal | Needs someone on the boat to act in the emergency | Extra device | Says where to look if the boat is silent |
+| --- | --- | --- | --- | --- |
+| Nabhmitra, DAT-SG (ISRO) | Yes, by satellite. **Better than Karai for calling help** | Yes, for its SOS | Yes | Gives a position while it works |
+| [SafeTrx](https://www.nsri.org.za/2015/02/free-app-safetrx-for-smart-phones/) and similar trip apps | Warns contacts when a trip is overdue | No, for overdue trips | No | Last known track and plan |
+| [SARAT](https://services.incois.gov.in/portal/osf/sarat.jsp) (INCOIS) | Not an alarm | Someone on shore enters the details | No | Yes, in more detail than Karai |
+| Mesh messengers such as Meshtastic | Only while other radios are in range | Yes | Usually | No |
+| Government cell broadcast | Only near a phone tower | Does not apply: it warns people, and cannot carry a boat's SOS | No | No |
+| **Karai** | The alarm goes off on shore because the boat is silent | No, if Shore Watch was on | No | Yes, straight away, as a first estimate |
+
+Each part exists somewhere. In our search we did not find one tool that joins them: silence sets off the family's siren, and the same alarm already shows where to look. We cannot prove that nobody has built it.
 
 **Limits.** Karai is not an official warning. It does not know the engine, the load, the crew, or the surf at the river mouth, and forecasts are least reliable close to the shore. No fishing community has tested it yet, and a native speaker should review the Tamil before anyone depends on it.
 
@@ -86,6 +112,9 @@ node ../agentic-web/skills/agentify-website/scripts/build_network.mjs karai.hoco
 | `js/forecast.js` | Reads the forecasts and keeps the worst of each hour |
 | `js/ask.js`, `js/helper.js` | Read a question and answer it without AI |
 | `js/alarm.js`, `js/family.js`, `relay/` | The family alarm: the sealed line, the family's page and the relay |
+| `js/drift.js` | Where a boat with a dead engine may have drifted |
+| `js/signal.js`, `carry.html` | What works with no signal: the way home, the light, the code for another boat |
+| `android/` | The alarm app for the family's Android phones |
 | `js/sos.js`, `sw.js` | SOS, and the copy of the page kept on the phone for use offline |
 | `js/trip.js` | The trip. Buttons, voice and agents all go through it |
 | `js/sea/` | The 3D sea, sky and boat |
@@ -94,7 +123,9 @@ node ../agentic-web/skills/agentify-website/scripts/build_network.mjs karai.hoco
 
 A closed page can only be woken by a server, so `relay/` holds a small Cloudflare Worker that fits the free plan. It never sees who is in danger or where: the browser seals each alarm with AES-GCM, using a key that travels only after the `#` of the family link. The relay sees a random id, the kind of message, when it was sent and each phone's push address. It rings closed phones again every 30 seconds for up to ten minutes, until someone answers.
 
-No page can raise a phone's volume. The siren uses the full range of the sound file, and the page asks the family to turn the volume up. On an iPhone, notifications need the page to be added to the Home Screen first, which has not been tested.
+No page can raise a phone's volume or open itself, so Android phones get a small app, `app/karai-alarm.apk`. When the alarm comes it lights the phone, opens a red screen over the lock screen, turns the alarm volume to the top and sounds until someone presses "I have seen it". Then it puts the volume back. It uses its own siren and Karai's name, so that nobody mistakes it for a government alert. It is plain Java with no libraries (33 KB), and `android/build.sh` builds it with the Android SDK alone. It is not on Google Play, so Android asks before installing it.
+
+It was tested on an emulated Pixel with Android 17: locked, on Do Not Disturb, and in airplane mode. It has not been tested on a real phone, and some makers stop apps in the background to save battery. On other phones the page itself sounds the siren while it is open, and sends a notification when it is closed. On an iPhone, notifications need the page to be added to the Home Screen first, which has not been tested.
 
 To switch it on: deploy `relay/` with `wrangler deploy`, store a P-256 private key as the secret `PUSH_PRIVATE_KEY`, and put the relay's address and the public key into `SETTINGS` in `js/alarm.js`. While `SETTINGS` is empty, the page hides the alarm and everything else works.
 

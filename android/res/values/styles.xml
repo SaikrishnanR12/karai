@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="Karai" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">#0A2240</item><item name="android:statusBarColor">#0A2240</item><item name="android:navigationBarColor">#0A2240</item></style>
+  <style name="Karai.Alarm"><item name="android:windowBackground">#D7260F</item><item name="android:statusBarColor">#D7260F</item><item name="android:navigationBarColor">#D7260F</item></style>
+</resources>

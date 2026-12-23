@@ -41,7 +41,10 @@ export class Line {
     if (!answer.ok) throw new Error(`The alarm relay answered ${answer.status}`);
     return answer.json();
   }
-  async send(kind, data = {}) { return this.post("send", { kind, box: await seal((await this.keys()).key, { ...data, time: Date.now() }) }); }
+  /** `open` is what the relay may read: only the due time of a watch. */
+  async send(kind, data = {}, open = {}) { return this.post("send", { ...open, kind, box: await seal((await this.keys()).key, { ...data, time: Date.now() }) }); }
+  /** The same message, ready to be carried by something else. */
+  async wrapped(kind, data = {}) { const { id, key } = await this.keys(); return { id, kind, box: await seal(key, { ...data, time: Date.now() }) }; }
 
   async open() {
     this.wanted = true;
@@ -62,6 +65,18 @@ export class Line {
 }
 
 /**
+ * Messages that wait for a signal. The phone sends them by itself when it is back in reach, on Android's
+ * Chrome even after the page is closed. Elsewhere the open page sends them.
+ */
+export async function keepForSignal({ id, kind, box }) {
+  try {
+    const kept = await caches.open("outbox-karai"); await kept.put(`outbox/${kind}`, new Response(JSON.stringify({ url: `${settings().relay}/family/${id}/send`, body: { kind, box } })));
+    await (await navigator.serviceWorker?.ready)?.sync?.register("karai-send"); return true;
+  } catch { return false; }
+}
+export async function dropKept(kind) { try { await (await caches.open("outbox-karai")).delete(`outbox/${kind}`); } catch { /* Nothing was kept. */ } }
+
+/**
  * The siren, as a sound file made here. It uses the whole range of the sound, in the pitch people hear
  * best. A page cannot turn a phone's volume up, so the phone's own volume still decides.
  */
@@ -76,6 +91,12 @@ export function siren() {
     view.setInt16(44 + i * 2, on ? Math.max(-1, Math.min(1, Math.sin(phase) * 1.8)) * Math.max(edge, 0) * 32767 : 0, true);
   }
   return new Blob([view.buffer], { type: "audio/wav" });
+}
+
+/** Hands the family link to the Android alarm app. Without the app, the phone gets it instead. */
+export function appLink(page, { secret, from, to, language }) {
+  const site = new URL("./", page.split("#")[0].split("?")[0]).href, q = new URLSearchParams({ k: secret, l: language, r: settings().relay, s: site }); if (from) q.set("n", from); if (to) q.set("w", to);
+  return `intent://family?${q}#Intent;scheme=karai;package=in.karai.alarm;S.browser_fallback_url=${encodeURIComponent(`${site}app/karai-alarm.apk`)};end`;
 }
 
 /** A link for one person. Everything after the # stays in their browser. */

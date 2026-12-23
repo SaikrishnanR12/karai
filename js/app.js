@@ -9,10 +9,10 @@ import { SeaView } from "./sea-view.js";
 import { readQuestion } from "./ask.js";
 import { canListen, hush, listen, speak } from "./voice.js";
 import { Sos, sosWords } from "./sos.js";
-import { inDanger } from "./helper.js";
+import { brief, countPeople, inDanger } from "./helper.js";
 
-/** Parts of the page that glow when they change. */
-const FIELDS = ["place", "leave-day", "leave-time", "back-time", "boat_length", "boat_width", "distance"], AREAS = ["answer", "reasons", "caption", "timeline"];
+/** Values that blink when they change. */
+const FIELDS = ["place", "leave-day", "leave-time", "back-time", "boat_length", "boat_width", "distance"], LOOK = ["look-time", "look-wind", "look-wave", "look-light"];
 
 const $ = (id) => document.getElementById(id);
 const put = (id, text) => { const node = $(id); if (node && node.textContent !== text) node.textContent = text; };
@@ -33,12 +33,15 @@ export class App {
     if (boat) for (const k of ["boat_length", "boat_width", "distance", "speed"]) if (boat[k] > 0) this.trip.plan[k] = boat[k];
     const shore = this.trip.openShore(location.hash);
     document.body.classList.toggle("is-shore", shore);
-    this.timeline = new Timeline($("timeline"), { look: (t) => { this.stop(); this.trip.lookAt(t); }, trip: (t) => this.preview(t), done: () => this.commit() });
+    // Nothing is assumed. The page first asks for the trip, over a daylight sea.
+    this.asking = !shore; this.given = { place: PLACES[this.saved("place")] ? this.saved("place") : null }; document.body.classList.toggle("is-asking", this.asking);
+    if (this.asking) { if (this.given.place) this.trip.place = PLACES[this.given.place]; this.trip.look = this.trip.clock.midnight(Date.now() / 1000, 1) + 8 * 3600; }
+    this.timeline = new Timeline($("timeline"), { look: (t) => { this.stop(); this.lookFrom ||= this.snapshot(); this.trip.lookAt(t); }, trip: (t) => this.preview(t), done: () => this.commit(), looked: () => this.looked() });
     this.sos = new Sos($("sos-dialog"), this, { read: (k) => this.saved(k), write: (k, v) => this.save(k, v) });
     this.fields(); this.buttons(); this.render();
     put("network-url", new URL("karai", location.href.split("#")[0].replace(/[^/]*$/, "")).href);
     this.view = new SeaView($("sea"));
-    this.view.size(this.trip.boat);
+    this.view.size(this.trip.boat); this.makeRoom();
     // The agents load first (site.js calls startSea). The sea does not wait for ever if they fail.
     setTimeout(() => this.startSea(), 6000);
     this.ready = this.trip.load();
@@ -46,6 +49,8 @@ export class App {
     // Read the forecast again while the page is open. forecastFor() keeps it for 20 minutes.
     const refresh = () => { if (!document.hidden) this.trip.refresh(); };
     setInterval(refresh, 5 * 60000);
+    // Saving a key reloads the page. Only then does the chat open again by itself.
+    addEventListener("pagehide", () => { try { sessionStorage.setItem("karai-panel", document.body.classList.contains("agents-open") && $("who-answers").open ? "open" : ""); } catch { /* It only reopens the chat. */ } });
     document.addEventListener("visibilitychange", refresh); window.addEventListener("online", refresh);
   }
 
@@ -62,19 +67,22 @@ export class App {
 
   fields() {
     for (const p of Object.values(PLACES)) $("place").append(new Option("", p.id));
-    $("place").addEventListener("change", () => this.change({ place: $("place").value }));
-    for (const id of ["leave-day", "leave-time"]) $(id).addEventListener("change", () => this.change({ leave: Number($("leave-day").value) + Number($("leave-time").value) }));
-    $("back-time").addEventListener("change", () => this.change({ back: Number($("back-time").value) }));
-    for (const id of ["boat_length", "boat_width", "distance"]) $(id).addEventListener("change", () => this.change({ [id]: Number($(id).value) }));
+    const by = (id, use) => $(id).addEventListener("change", () => { if (this.asking) this.give(id); else this.byHand(use()); });
+    by("place", () => ({ place: $("place").value }));
+    for (const id of ["leave-day", "leave-time"]) by(id, () => ({ leave: Number($("leave-day").value) + Number($("leave-time").value) }));
+    by("back-time", () => ({ back: Number($("back-time").value) }));
+    for (const id of ["boat_length", "boat_width", "distance"]) by(id, () => ({ [id]: Number($(id).value) }));
+    document.querySelector(".trip").addEventListener("submit", () => { if (this.asking) this.begin(); });
   }
 
   buttons() {
     $("language").addEventListener("click", () => this.setLanguage(this.words.language === "en" ? "ta" : "en"));
     $("find").addEventListener("click", () => this.showTimes());
-    $("undo").addEventListener("click", async () => { const before = this.snapshot(); await this.trip.undo(); this.glow(before); });
+    $("undo").addEventListener("click", async () => { this.clearQuestion(); const before = this.snapshot(); await this.trip.undo(); this.blink(before); });
+    $("new-trip").addEventListener("click", () => this.askAgain());
     $("report").addEventListener("click", () => this.report());
     $("play").addEventListener("click", () => (this.playing ? this.stop() : this.play()));
-    $("storm").addEventListener("click", () => this.replay(!this.trip.storm));
+    $("storm").addEventListener("click", () => { this.clearQuestion(); this.replay(!this.trip.storm); });
     $("read-out").addEventListener("click", () => this.readOut());
     $("share").addEventListener("click", () => this.openShare());
     $("share-form").addEventListener("submit", (e) => { e.preventDefault(); this.makeShoreLink({ name: $("share-name").value }); });
@@ -87,48 +95,96 @@ export class App {
     $("agents-close").addEventListener("click", () => this.agents(false));
     for (const b of document.querySelectorAll(".sos-open")) b.addEventListener("click", () => this.openSos());
     $("sos-setup").addEventListener("click", () => this.sos.open({ setup: true }));
+    $("watch-offer").querySelector("button").addEventListener("click", () => { this.stop(); this.sos.open(this.sos.me.family.length ? { mode: "watch" } : { setup: true }); });
     $("own-trip").addEventListener("click", () => { location.hash = ""; location.reload(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("agents-open") && !document.querySelector("dialog[open]")) this.agents(false); });
   }
 
-  /** What each part shows now, to compare with later. */
+  // ---- First, ask about the trip ----
+
+  /** A choice on the first screen. Nothing is checked until the person presses the button. */
+  give(id) {
+    const value = $(id).value;
+    if (id === "place") this.given.place = value;
+    else if (id === "leave-day") this.given.day = Number(value);
+    else if (id === "leave-time") this.given.time = Number(value);
+    else if (id === "back-time") this.given.back = Number(value);
+    else this.given[id] = Number(value);
+    if (id === "leave-day" || id === "leave-time") delete this.given.back;
+    this.say(""); this.form();
+  }
+
+  async begin() {
+    const g = this.given, missing = [["place", g.place], ["leave-day", g.day], ["leave-time", g.time], ["back-time", g.back]].filter(([, v]) => v === undefined || v === null).map(([id]) => id);
+    if (missing.length) { this.say(this.words.t.begin_missing); for (const id of missing) App.blinkNode($(id)); $(missing[0]).focus(); return; }
+    const boat = Object.fromEntries(["boat_length", "boat_width", "distance"].map((id) => [id, Number($(id).value)]));
+    await this.change({ place: g.place, leave: g.day + g.time, back: g.back, ...boat });
+  }
+
+  /** Keep the boat out from under the first screen or the chat. */
+  makeRoom() { const wide = innerWidth > 760, chat = document.body.classList.contains("agents-open"); this.view?.makeRoom(!wide ? 0 : chat ? $("assistant").offsetWidth / 2 / Math.max($("sea").clientWidth, 1) : this.asking ? -0.21 : 0); }
+
+  /** There is a trip now, so show the answer. */
+  begun() {
+    if (!this.asking) return;
+    this.asking = false; document.body.classList.remove("is-asking"); this.trip.past = []; this.say(""); this.makeRoom(); this.render();
+    if (innerWidth <= 760) scrollTo({ top: 0 });
+  }
+
+  askAgain() {
+    this.stop(); this.clearQuestion(); $("times").replaceChildren(); this.agents(false);
+    this.asking = true; this.given = { place: this.trip.place.id || null }; document.body.classList.add("is-asking"); this.say(""); this.makeRoom(); this.render(); scrollTo({ top: 0 });
+  }
+
+  /** The person moved something themselves, so the old question no longer matches the page. */
+  byHand(changes) { this.clearQuestion(); return this.change(changes); }
+  clearQuestion() { $("question").value = ""; put("ask-reply", ""); }
+
+  // ---- What changed blinks ----
+
+  /** What each value shows now, to compare with later. */
   snapshot() {
-    const p = this.trip.plan, seen = Object.fromEntries(FIELDS.map((id) => [id, $(id).value]));
-    return { ...seen, answer: $("answer-word").textContent + $("answer-line").textContent, reasons: $("reasons").textContent, caption: $("look-wind").textContent + $("look-wave").textContent + $("look-time").textContent, timeline: `${p.leave} ${p.back} ${this.trip.place.name} ${Boolean(this.trip.storm)}` };
+    const seen = Object.fromEntries(FIELDS.map((id) => [id, $(id).value]));
+    for (const id of LOOK) seen[id] = $(id).textContent;
+    return { ...seen, answer: $("answer-word").textContent + $("answer-line").textContent, reasons: [...$("reasons").children].map((li) => li.textContent), trip: `${this.trip.plan.leave} ${this.trip.plan.back}` };
   }
 
-  /** Make whatever changed glow up and down, slowly, three times. */
-  glow(before, always = []) {
-    const now = this.snapshot(), ids = [...FIELDS, ...AREAS].filter((id) => always.includes(id) || now[id] !== before[id]);
-    // On a phone the chat covers the page. Glow once it is closed and can be seen.
-    if (innerWidth <= 760 && document.body.classList.contains("agents-open")) { this.toGlow = new Set([...(this.toGlow || []), ...ids]); return; }
-    for (const id of ids) App.shine($(id));
+  /** Blink each value that is different now. Nothing disappears: the colours swap. */
+  blink(before, always = []) {
+    // On a phone the chat covers the page. Blink once it is closed and can be seen.
+    if (innerWidth <= 760 && document.body.classList.contains("agents-open")) { this.later ||= { before, always }; return; }
+    const now = this.snapshot();
+    for (const id of [...FIELDS, "answer", ...LOOK]) if (always.includes(id) || now[id] !== before[id]) App.blinkNode($(id));
+    for (const li of $("reasons").children) if (!before.reasons.includes(li.textContent)) App.blinkNode(li);
+    if (now.trip !== before.trip && this.timeline.span) App.blinkNode(this.timeline.span);
   }
 
-  static shine(node) {
-    clearTimeout(node.shining); node.classList.remove("glow"); void node.offsetWidth; node.classList.add("glow");
-    node.shining = setTimeout(() => node.classList.remove("glow"), 3700);
+  static blinkNode(node) {
+    clearTimeout(node.blinking); node.classList.remove("blink"); void node.getBoundingClientRect(); node.classList.add("blink");
+    node.blinking = setTimeout(() => node.classList.remove("blink"), 3300);
   }
+
+  /** The person let go of the time bar. */
+  looked() { if (!this.lookFrom) return; const before = this.lookFrom; this.lookFrom = null; this.clearQuestion(); this.blink(before); }
 
   agents(open, { typing = open } = {}) {
     document.body.classList.toggle("agents-open", open); $("assistant").inert = !open; $("agents-open").setAttribute("aria-expanded", String(open));
-    try { sessionStorage.setItem("karai-panel", open ? "open" : ""); } catch { /* It only reopens the panel after a key is saved. */ }
-    this.view?.makeRoom(open && innerWidth > 760 ? $("assistant").offsetWidth / 2 / Math.max($("sea").clientWidth, 1) : 0);
+    this.makeRoom();
     // Focus in the message box opens a phone's keyboard, so only do that for someone about to type.
     (open ? (typing && document.querySelector("#ns-input")) || $("agents-close") : $("agents-open")).focus({ preventScroll: true });
-    if (!open && this.toGlow?.size) { const ids = this.toGlow; this.toGlow = null; $("answer").scrollIntoView({ block: "center" }); for (const id of ids) App.shine($(id)); }
+    if (!open && this.later) { const { before, always } = this.later; this.later = null; $("answer").scrollIntoView({ block: "center" }); this.blink(before, always); }
   }
 
   async change(changes) {
     this.stop();
     const before = this.snapshot(), answer = await this.trip.set(changes);
-    if (!answer.ok) { this.say(this.words.refusal(answer)); this.render(); } else { this.say(""); this.save("boat", JSON.stringify((({ boat_length, boat_width, distance, speed }) => ({ boat_length, boat_width, distance, speed }))(this.trip.plan))); }
-    this.glow(before, answer.ok ? [] : ["answer"]);
+    if (!answer.ok) { this.say(this.words.refusal(answer)); this.render(); } else { this.say(""); this.save("boat", JSON.stringify((({ boat_length, boat_width, distance, speed }) => ({ boat_length, boat_width, distance, speed }))(this.trip.plan))); if (this.trip.place.id) this.save("place", this.trip.place.id); this.begun(); }
+    if (!this.asking) this.blink(before);
     return answer;
   }
 
   preview(times) { this.stop(); this.draft = { ...times }; this.timeline.place({ ...this.trip.full(), ...times }, this.trip.look); }
-  commit() { if (this.draft) { const d = this.draft; this.draft = null; this.change({ leave: d.leave, back: d.back }); } }
+  commit() { if (this.draft) { const d = this.draft; this.draft = null; this.byHand({ leave: d.leave, back: d.back }); } }
 
   /** Open the SOS sheet. It calls and sends nothing: the person does that on their phone. */
   openSos() { this.stop(); hush(); this.sos.open(); return { ok: true, opened_on_page: true, called: false, sent: false, tell_the_visitor: this.trip.place.country === "IN" ? "Call the Coast Guard on 1554 now. The SOS sheet is open on the page. Nobody has been told yet: you must press call and send." : "Call 112 or the local emergency number now. The SOS sheet is open on the page. Nobody has been told yet: you must press call and send." }; }
@@ -139,10 +195,18 @@ export class App {
   async understand(text) {
     if (/[\u0B80-\u0BFF]/.test(text) && this.words.language !== "ta") this.setLanguage("ta");
     if (inDanger(text)) { this.openSos(); return { kind: "sos" }; }
-    const q = readQuestion(text), t = this.trip, changes = {};
+    const q = readQuestion(text), t = this.trip, changes = {}, asking = this.asking;
     if (q.wants === "storm") { await this.replay(true); return { kind: "storm" }; }
-    if (!Object.keys(q).length) return { kind: /\bwhy\b|reason|ஏன்|காரண|\byen\b/i.test(text) ? "why" : /\b(can|should|may) (i|we) go\b|போகலாமா|pogalama/i.test(text) ? "trip" : "lost" };
+    if (!Object.keys(q).length) return { kind: /\bwhy\b|reason|ஏன்|காரண|\byen\b/i.test(text) ? "why" : /\b(can|should|may) ?(i|we) ?go\b|போகலாமா|pogalama/i.test(text) ? (asking ? "need" : "trip") : "lost" };
     if (t.storm) await this.replay(false);
+    if (asking && q.leave === undefined && q.wants !== "times") {
+      // The time is still missing. Keep what was said, and ask for the rest.
+      for (const [from, to] of [["place", "place"], ["length", "boat_length"], ["distance", "distance"]]) if (q[from]) this.given[to] = q[from];
+      if (q.day !== undefined) this.given.day = t.clock.midnight(t.now(), q.day);
+      this.form(); App.blinkNode($("leave-time"));
+      return { kind: "need" };
+    }
+    if (asking) { if (this.given.place && !q.place) q.place = this.given.place; for (const k of ["boat_length", "boat_width", "distance"]) if (this.given[k] || $(k).value) changes[k] = this.given[k] || Number($(k).value); }
     if (q.place) changes.place = q.place;
     if (q.length) changes.boat_length = q.length;
     if (q.distance) changes.distance = q.distance;
@@ -151,36 +215,37 @@ export class App {
       let day = q.day ?? 0;
       if (q.weekday !== undefined) day = (q.weekday - clock.parts(now).weekday + 7) % 7;
       let leave = clock.midnight(now, day) + minutes * 60;
+      // "Today at 4", asked at noon, means the afternoon.
+      if (q.vague && leave < now - 1800 && leave + 43200 > now && (q.day !== undefined || q.weekday !== undefined)) leave += 43200;
       if (leave < now - 1800 && q.day === undefined) leave += 86400;
       changes.leave = leave;
-      if (q.back !== undefined) changes.back = leave + (q.back - minutes) * 60;
+      if (q.back !== undefined) changes.back = clock.midnight(leave) + q.back * 60; while (changes.back !== undefined && changes.back <= leave) changes.back += 43200;
     }
     if (q.hours && changes.back === undefined && q.hours <= 48) changes.back = (changes.leave ?? t.plan.leave) + q.hours * 3600;
-    const before = this.snapshot();
+    const before = this.snapshot(), assumed = changes.leave !== undefined && changes.back === undefined;
     if (Object.keys(changes).length) { const answer = await this.change(changes); if (!answer.ok) return { kind: "refused", answer }; }
+    if (asking && q.wants === "times") { const first = t.times().times?.[0]; if (first) await this.change({ leave: first.leave, back: first.back }); }
     // Even when the answer stays the same, show where it is.
-    this.glow(before, ["answer"]);
-    return { kind: q.wants === "times" ? "times" : "trip" };
+    this.blink(before, ["answer", ...LOOK]);
+    return { kind: q.wants === "times" ? "times" : "trip", assumed };
   }
 
-  /** The question box over the sea. The reply comes in the chat, and the page glows where it changed. */
+  /** The question box. The page itself changes, blinks where it changed, and the question stays in the box. */
   async ask(text) {
-    if (!text.trim()) return $("question").focus();
-    const aloud = this.spoke; this.spoke = false;
-    if (!this.helper?.input) {
-      // The chat could not load. The page can still answer by itself.
-      const { kind } = await this.understand(text);
-      if (kind === "lost") return this.say(this.words.t.heard_nothing);
-      if (kind === "times") this.showTimes();
-      if (aloud && kind === "trip") this.readOut();
-      return;
-    }
-    $("question").value = ""; this.agents(true, { typing: false });
-    const said = await this.helper.say(text);
-    if (aloud && said) this.speakText(said);
+    if (!text.trim() || this.answering) return $("question").focus();
+    const aloud = this.spoke; this.spoke = false; this.answering = true; $("question").value = text;
+    try {
+      const done = await this.understand(text), people = countPeople(text);
+      if (people) this.setPeople(people);
+      if (done.kind === "times") this.showTimes(); else $("times").replaceChildren();
+      if (done.kind === "why") for (const li of $("reasons").children) App.blinkNode(li);
+      const said = brief(done, { words: this.words, trip: this.trip, people });
+      put("ask-reply", said);
+      if (aloud && done.kind !== "sos") this.speakText(said);
+    } finally { this.answering = false; }
   }
 
-  /** Everything behind the answer, in the chat. */
+  /** Everything behind the answer, in the chat. Only this and the chat button open the chat. */
   async report() { if (this.helper?.input) { this.agents(true, { typing: false }); await this.helper.report(); } else $("reasons").scrollIntoView({ block: "center" }); }
 
   async speakText(text) {
@@ -229,7 +294,7 @@ export class App {
     return { ok: true, language };
   }
 
-  async replay(on) { this.stop(); $("times").replaceChildren(); this.say(""); const before = this.snapshot(), answer = await this.trip.replay(on); this.glow(before); return answer; }
+  async replay(on) { this.stop(); $("times").replaceChildren(); this.say(""); const before = this.snapshot(), first = this.asking, answer = await this.trip.replay(on); if (on) { this.begun(); this.neverAsked ||= first; } else if (this.neverAsked) { this.neverAsked = false; this.askAgain(); return answer; } this.blink(before); return answer; }
 
   showTimes(options = {}) {
     const r = this.trip.times(options), t = this.words.t, box = $("times");
@@ -238,7 +303,7 @@ export class App {
     for (const w of r.times) {
       const b = el("button", null, `time is-${w.answer}`); b.type = "button";
       b.append(el("strong", `${this.words.day(w.leave, this.trip.now())}, ${this.words.hour(w.leave)}`), el("span", `${t[w.answer]} · ${w.wind} ${t.kmh} · ${w.wave} ${this.words.language === "ta" ? "மீ" : "m"}`));
-      b.addEventListener("click", () => { box.replaceChildren(); this.change({ leave: w.leave, back: w.back }); $("answer").focus({ preventScroll: false }); });
+      b.addEventListener("click", () => { box.replaceChildren(); this.byHand({ leave: w.leave, back: w.back }); $("answer").focus({ preventScroll: false }); });
       box.append(b);
     }
   }
@@ -266,7 +331,7 @@ export class App {
     return { ok: true, shown_on_page: true, sent: false, note: "The link is on the page. The visitor sends it themselves." };
   }
 
-  getState() { return { page_language: this.words.language === "ta" ? "Tamil" : "English", ...this.trip.report() }; }
+  getState() { if (this.asking) return { ok: true, page_language: this.words.language === "ta" ? "Tamil" : "English", time_now: this.trip.clock.local(Date.now() / 1000), trip: null, check: null, note: "The visitor has not given a trip yet. Ask where they leave from and at what time, then call set_trip. Do not choose for them." }; return { page_language: this.words.language === "ta" ? "Tamil" : "English", ...this.trip.report() }; }
 
   say(text) { put("message", text); }
 
@@ -309,7 +374,7 @@ export class App {
     for (const node of document.querySelectorAll("[data-t]")) if (node.textContent !== t[node.dataset.t]) node.textContent = t[node.dataset.t];
     for (const node of document.querySelectorAll("[data-label]")) node.setAttribute("aria-label", t[node.dataset.label]);
     put("sos-setup", sosWords[this.words.language][this.sos?.me.family.length ? "change" : "setup"]);
-    this.helper?.show();
+    this.helper?.show(); this.sos?.strip();
     put("language", t.other); $("language").lang = this.words.language === "en" ? "ta" : "en";
     if (!this.hearing) $("question").placeholder = t.ask_hint;
     put("play", this.playing ? t.pause : t.play); put("read-out", this.speaking ? t.stop : t.read_out); put("storm", this.trip.storm ? t.today_sea : t.storm_button);
@@ -317,6 +382,26 @@ export class App {
   }
 
   form() {
+    this.tripForm();
+    if (this.asking) this.beginForm();
+  }
+
+  /** The same fields, empty until the person fills them. */
+  beginForm() {
+    const g = this.given, w = this.words, c = this.trip.clock, blank = (id) => { $(id).prepend(new Option(w.t.choose, "", true, true)); $(id).options[0].disabled = true; };
+    $("place").querySelector('[value=""]')?.remove();
+    if (g.place) $("place").value = g.place; else blank("place");
+    if (g.day !== undefined) $("leave-day").value = g.day; else blank("leave-day");
+    if (g.time !== undefined) $("leave-time").value = g.time; else blank("leave-time");
+    const known = g.day !== undefined && g.time !== undefined, leave = g.day + g.time;
+    if (known) $("back-time").replaceChildren(...Array.from({ length: 47 }, (_, i) => leave + (i + 2) * 1800).map((v) => new Option(`${w.hour(v)}${c.midnight(v) > c.midnight(leave) ? `, ${w.day(v, this.dayNow())}` : ""}`, v)));
+    if (known && g.back !== undefined) $("back-time").value = g.back; else blank("back-time");
+    $("back-time").disabled = !known;
+    for (const id of ["boat_length", "boat_width", "distance"]) if (g[id]) $(id).value = g[id];
+  }
+
+  tripForm() {
+    $("back-time").disabled = false; if (!this.asking) $("place").querySelector('[value=""]')?.remove();
     const { trip: t, words: w } = this, p = t.plan, c = t.clock;
     for (const option of $("place").options) if (PLACES[option.value]) option.textContent = w.language === "ta" ? PLACES[option.value].tamil : PLACES[option.value].name;
     const custom = $("place").querySelector('[value="custom"]');

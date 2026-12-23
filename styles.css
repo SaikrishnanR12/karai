@@ -87,7 +87,8 @@ figcaption { font-size: .88rem; color: var(--soft); margin-top: .3rem; }
 .ask { grid-area: sea; align-self: start; justify-self: start; display: flex; gap: .4rem; margin: .8rem; padding: .4rem; background: var(--navy); border-radius: 4px; width: min(560px, calc(100% - 13.5rem)); z-index: 2; }
 .ask label { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 .ask input { flex: 1; background: var(--deep); border-color: transparent; }
-.ask input::placeholder { color: var(--soft); opacity: 1; }
+.ask { flex-wrap: wrap; } .ask input { min-width: 9rem; font-weight: 600; } .ask input::placeholder { color: #86a2c2; opacity: 1; font-style: italic; font-weight: 400; }
+.ask-reply { flex: 1 0 100%; padding: .1rem .5rem .15rem; font-size: 1.02rem; line-height: 1.35; } .ask-reply:empty { display: none; }
 #listen.is-on { background: var(--care); color: var(--on); }
 .talk { grid-area: sea; align-self: start; justify-self: end; margin: .8rem; padding: .78rem 1.1rem .7rem; background: var(--white); color: var(--on); border: 0; z-index: 2; }
 .talk:hover { background: #d9e9fb; }
@@ -152,13 +153,35 @@ dialog h2 { font-size: 1.4rem; line-height: 1.2; } dialog p { margin: .6rem 0; }
 dialog label { display: block; margin: .8rem 0; } dialog input { width: 100%; margin-top: .25rem; }
 dialog > .quiet { margin-top: .9rem; }
 
-/* ---- What just changed glows, slowly, three times ---- */
-@keyframes glow { 50% { box-shadow: 0 0 0 4px #fff, 0 0 26px 9px var(--care); } }
-@keyframes glow-in { 50% { opacity: 1; } }
-.glow { animation: glow 1.2s ease-in-out 3; position: relative; z-index: 1; }
-.answer.glow, .reasons.glow, .caption.glow, .timeline.glow { animation: none; }
-.answer.glow::after, .reasons.glow::after, .caption.glow::after, .timeline.glow::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 0 5px #fff, inset 0 0 44px 14px var(--care); animation: glow-in 1.2s ease-in-out 3; }
-.reasons.glow::after { inset: -.4rem -.9rem; }
+/* ---- What just changed blinks: the colours swap, so every word stays readable ---- */
+@keyframes blink-value { 0% { background: var(--care); color: var(--on); box-shadow: 0 0 0 4px var(--care), 0 0 22px 8px rgb(255 194 31 / .55); } 50%, 100% { background: var(--was, transparent); color: var(--ink); box-shadow: none; } }
+@keyframes blink-word { 0% { color: var(--on); } 50%, 100% { color: var(--c, var(--soft)); } }
+@keyframes blink-answer { 0% { background: #fff; color: var(--on); box-shadow: inset 0 0 0 6px var(--hue); } 50%, 100% { background: var(--hue); color: var(--say, var(--on)); box-shadow: none; } }
+@keyframes blink-stay { 0% { background: #fff; color: #b3200f; box-shadow: inset 0 0 0 6px var(--stay); } 50%, 100% { background: var(--stay); color: #fff; box-shadow: none; } }
+@keyframes blink-span { 0% { fill: rgb(255 194 31 / .75); } 50%, 100% { fill: rgb(255 255 255 / .13); } }
+.blink { animation: blink-value .8s steps(1, end) 4; border-radius: 2px; }
+.trip .blink { --was: var(--lift); }
+.answer { --hue: var(--lift); } .answer[data-level="go"] { --hue: var(--go); } .answer[data-level="care"] { --hue: var(--care); }
+.answer.blink { animation-name: blink-answer; border-radius: 0; } .answer[data-level="stay"].blink { animation-name: blink-stay; }
+.answer[data-level="loading"].blink, .answer[data-level="unknown"].blink { --say: var(--ink); }
+.reasons li.blink > *, .reasons li.blink em { animation: blink-word .8s steps(1, end) 4; } .reasons strong { --c: var(--ink); }
+.caption .blink { box-shadow: none; } .caption strong { width: fit-content; margin-bottom: .2rem; }
+.span.blink { animation-name: blink-span; }
+
+html[lang="ta"] .is-asking .begin h2 { font-size: 1.6rem; line-height: 1.3; }
+/* ---- First the page asks where, when and in what boat ---- */
+.begin { display: none; }
+.is-asking .begin { display: block; } .is-asking .trip .begin { grid-column: 1 / -1; }
+.is-asking .begin h2 { font-size: 2.1rem; font-weight: 800; line-height: 1.1; text-wrap: balance; margin-top: 1rem; } .is-asking .begin p, .is-asking p.begin { color: var(--soft); margin-top: .5rem; }
+.is-asking .answer, .is-asking .card .actions, .is-asking .times, .is-asking .reasons, .is-asking #figure, .is-asking .card > .official, .is-asking #sos-setup, .is-asking .caption, .is-asking .timeline { display: none; }
+#begin { width: 100%; background: var(--white); color: var(--on); border: 0; font-size: 1.3rem; font-weight: 800; padding: .8rem 1rem .7rem; margin-top: .4rem; } #begin:hover { background: #d9e9fb; }
+.is-asking .trip select, .is-asking .trip input { font-size: 1.12rem; padding-block: .5rem .42rem; } .is-asking .trip { gap: .8rem .6rem; }
+.is-asking p.begin { margin: 0; font-size: .95rem; }
+@media (min-width: 761px) {
+  .is-asking .stage { grid-template: "sea" minmax(0, 1fr) / minmax(0, 1fr); }
+  .is-asking .card { grid-area: sea; z-index: 2; align-self: start; justify-self: start; width: min(540px, calc(100% - 2rem)); max-height: calc(100% - 8.5rem); margin: 7.4rem 0 0 clamp(1rem, 5vw, 5rem); padding: .8rem 1.6rem 1.5rem; border-top: 5px solid var(--white); }
+  .is-asking .ask { width: min(540px, calc(100% - 2rem)); margin: 1.4rem 0 0 clamp(1rem, 5vw, 5rem); }
+}
 #report { margin-top: .7rem; background: rgb(6 23 48 / .92); color: #fff; border: 0; }
 #report:hover { background: var(--deep); }
 .answer[data-level="loading"] #report, .answer[data-level="unknown"] #report { display: none; }
@@ -196,11 +219,24 @@ dialog > .quiet { margin-top: .9rem; }
 #arm, #seen { width: 100%; font-size: 1.5rem; font-weight: 800; padding: 1.1rem 1rem 1rem; border: 0; background: var(--white); color: var(--on); margin-top: .8rem; }
 .family-line::before { content: ""; display: inline-block; width: .7em; height: .7em; border-radius: 50%; background: var(--care); margin-right: .5em; } .family-line[data-on="true"]::before { background: var(--go); }
 #closed-note[data-on="false"] { border-left: 5px solid var(--care); padding-left: .8rem; }
-.family[data-state="alarm"][data-kind="alarm"] { background: var(--stay); } .family[data-state="alarm"][data-kind="alarm"] .family-name { color: #fff; }
-@keyframes siren { 50% { background: #7d1408; } } .family[data-state="alarm"][data-kind="alarm"]:has(#seen:not([hidden])) { animation: siren 1.4s ease-in-out infinite; }
+.family[data-state="alarm"]:not([data-kind="test"]) { background: var(--stay); } .family[data-state="alarm"]:not([data-kind="test"]) .family-name { color: #fff; }
+@keyframes siren { 50% { background: #7d1408; } } .family[data-state="alarm"]:not([data-kind="test"]):has(#seen:not([hidden])) { animation: siren 1.4s ease-in-out infinite; }
 .family-tap { background: var(--care); color: var(--on); font-weight: 700; padding: .6rem .9rem; border-radius: 4px; }
 .family .sos-act:first-child { border-color: #fff; background: #9e1d0e; }
 .family[data-kind="test"] .when-sos, .family[data-state="clear"] .when-sos, .family[data-state="clear"] #seen, .family[data-state="clear"] #tap { display: none; }
+
+/* ---- The shore watch, and what works with no signal ---- */
+.watching { margin: .8rem -1.25rem 0; padding: .8rem 1.25rem; background: var(--white); color: var(--on); } .watching p { font-weight: 600; margin-bottom: .5rem; } .watching button { margin-right: .4rem; } .watching .sos-save { background: var(--deep); color: #fff; } .watching[data-late="true"] { background: var(--stay); color: #fff; }
+.is-asking .watching { margin-inline: 0; } .is-asking .watch-offer { display: none; }
+.watch-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .8rem; margin: .8rem 0 0; padding: .65rem .8rem .6rem; border: 2px solid var(--edge); border-radius: 4px; } .watch-offer button { background: var(--white); color: var(--on); border: 0; } .watch-offer button:hover { background: #d9e9fb; }
+.sos select { display: block; width: 100%; margin-top: .25rem; } .is-big { font-size: 1.3rem; font-weight: 800; width: 100%; padding: .8rem; }
+.sos-code { background: #fff; border-radius: 4px; padding: .4rem; margin: .8rem 0; } .sos-code svg { display: block; width: 100%; max-height: 60svh; } .sos-signal p { margin: .4rem 0; } .sos-signal .actions { margin-top: .5rem; } .sos-home { font-weight: 700; } .sos-home:empty { display: none; }
+.flash { inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; background: #000; color: #777; display: grid; place-items: end center; } .flash[data-on="true"] { background: #fff; }
+.family .when-late { display: none; } .family[data-state="alarm"][data-kind="overdue"] .when-late { display: inline-block; }
+.carry .family-tap[data-sent="yes"] { background: #fff; }
+#drift { background: var(--deep); border-radius: 4px; padding: .8rem .9rem; margin: .8rem 0; } #drift figcaption { font-size: 1.05rem; color: var(--ink); margin: 0 0 .5rem; } #drift figcaption strong { font-size: 1.3rem; display: block; } #drift svg { background: #0d2c52; border-radius: 3px; }
+#drift polygon { stroke-linejoin: round; stroke-width: 2; } #drift .area-0 { fill: rgb(255 194 31 / .85); stroke: #fff; } #drift .area-1 { fill: rgb(255 194 31 / .3); stroke: var(--care); } #drift .area-2 { fill: rgb(255 194 31 / .12); stroke: var(--care); stroke-dasharray: 5 4; }
+#drift .name-0 { fill: #061730; stroke: none; font-weight: 700; } #drift .harbour { fill: #fff; } #drift .north { fill: var(--ink); } #drift text { paint-order: stroke; stroke: #0d2c52; stroke-width: 3px; }
 
 /* ---- A shore link, opened by someone waiting ---- */
 .shore { display: none; }
@@ -211,7 +247,8 @@ dialog > .quiet { margin-top: .9rem; }
 .shore .is-worse { font-weight: 700; } .shore .quiet { color: inherit; padding-left: 0; margin-top: .3rem; }
 .is-shore .trip, .is-shore .actions #find, .is-shore .actions #share, .is-shore .actions #undo, .is-shore .actions #read-out, .is-shore .ask, .is-shore .flag.is-leave .grab, .is-shore .flag.is-back .grab { display: none; }
 
-@media (max-width: 1100px) { .stage { grid-template-columns: 372px minmax(0, 1fr); } .ask { width: calc(100% - 1.6rem); } .talk { margin-top: 4.6rem; } .storm-note { margin-top: 8.5rem; } }
+@media (max-width: 1100px) { .stage { grid-template-columns: 372px minmax(0, 1fr); } .ask { width: calc(100% - 1.6rem); } .talk { margin-top: 4.6rem; } .storm-note { margin-top: 8.5rem; } .ask:has(.ask-reply:not(:empty)) ~ .talk { margin-top: 7.6rem; } }
+#get-app { border-left: 5px solid var(--care); padding-left: .8rem; } #get-app a { margin-top: .4rem; }
 @media (max-width: 760px) {
   :root { font-size: 16.5px; }
   .stage { display: block; height: auto; min-height: 0; overflow: visible; }
@@ -220,8 +257,11 @@ dialog > .quiet { margin-top: .9rem; }
   .card { overflow: visible; padding-top: .7rem; display: flex; flex-direction: column; }
   .card > header { order: -3; } .shore { order: -2; } .answer { order: -1; margin-top: .6rem; }
   .ask { position: absolute; inset: 0 0 auto; justify-self: stretch; margin: .5rem; width: auto; z-index: 4; }
-  .ask button { padding-inline: .6rem; }
-  .talk { position: absolute; top: 3.7rem; right: .5rem; margin: .3rem 0; padding: .4rem .8rem .34rem; z-index: 4; }
+  .ask button { padding-inline: .6rem; } .ask:has(.ask-reply:not(:empty)) ~ .talk { display: none; }
+  .ask input { flex: 1 0 100%; } .ask button { flex: 1; }
+  .is-asking .sea { height: 27svh; min-height: 170px; }
+  .is-asking .talk { top: calc(max(27svh, 170px) - 3rem); }
+  .talk { position: absolute; top: 7.2rem; right: .5rem; margin: .3rem 0; padding: .4rem .8rem .34rem; z-index: 4; }
   .sea-foot, .caption { margin: 0; border-radius: 0; max-width: none; background: var(--deep); padding: .6rem 1.25rem .7rem; font-size: .95rem; }
   .caption strong { font-size: 1.05rem; }
   .storm-note, .no-sea-note { position: static; margin: 0; border-radius: 0; font-size: .95rem; padding-inline: 1.25rem; }
@@ -237,7 +277,7 @@ dialog > .quiet { margin-top: .9rem; }
   .more { grid-template-columns: minmax(0, 1fr); padding-top: 2.5rem; }
   button, select, input { min-height: 42px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } .glow { outline: 4px solid var(--care); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } .blink { outline: 4px solid var(--care); } }
 @media (forced-colors: active) { .answer, .reasons li { border: 1px solid; } }
 
 /* ---- The chat itself, from Cognizant's runtime ---- */

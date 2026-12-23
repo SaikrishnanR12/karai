@@ -114,7 +114,7 @@ export class Timeline {
     }
   }
 
-  release() { if (this.held && this.held !== "look") this.hooks.done(); this.held = null; }
+  release() { if (this.held) (this.held === "look" ? this.hooks.looked : this.hooks.done)(); this.held = null; }
 
   set(part, time) {
     const { trip } = this.data;
@@ -130,6 +130,6 @@ export class Timeline {
     e.preventDefault();
     const now = part === "look" ? this.data.look : this.data.trip[part];
     this.set(part, Math.max(this.start, Math.min(this.end, now + step * (part === "look" ? 3600 : 1800))));
-    if (part !== "look") { clearTimeout(this.wait); this.wait = setTimeout(() => this.hooks.done(), 350); }
+    clearTimeout(this.wait); this.wait = setTimeout(part === "look" ? this.hooks.looked : this.hooks.done, 350);
   }
 }
