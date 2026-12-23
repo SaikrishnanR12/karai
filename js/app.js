@@ -11,6 +11,9 @@ import { canListen, hush, listen, speak } from "./voice.js";
 import { Sos, sosWords } from "./sos.js";
 import { inDanger } from "./helper.js";
 
+/** Parts of the page that glow when they change. */
+const FIELDS = ["place", "leave-day", "leave-time", "back-time", "boat_length", "boat_width", "distance"], AREAS = ["answer", "reasons", "caption", "timeline"];
+
 const $ = (id) => document.getElementById(id);
 const put = (id, text) => { const node = $(id); if (node && node.textContent !== text) node.textContent = text; };
 const el = (tag, text, name) => { const node = document.createElement(tag); if (text) node.textContent = text; if (name) node.className = name; return node; };
@@ -68,7 +71,8 @@ export class App {
   buttons() {
     $("language").addEventListener("click", () => this.setLanguage(this.words.language === "en" ? "ta" : "en"));
     $("find").addEventListener("click", () => this.showTimes());
-    $("undo").addEventListener("click", () => this.trip.undo());
+    $("undo").addEventListener("click", async () => { const before = this.snapshot(); await this.trip.undo(); this.glow(before); });
+    $("report").addEventListener("click", () => this.report());
     $("play").addEventListener("click", () => (this.playing ? this.stop() : this.play()));
     $("storm").addEventListener("click", () => this.replay(!this.trip.storm));
     $("read-out").addEventListener("click", () => this.readOut());
@@ -87,17 +91,39 @@ export class App {
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("agents-open") && !document.querySelector("dialog[open]")) this.agents(false); });
   }
 
-  agents(open) {
+  /** What each part shows now, to compare with later. */
+  snapshot() {
+    const p = this.trip.plan, seen = Object.fromEntries(FIELDS.map((id) => [id, $(id).value]));
+    return { ...seen, answer: $("answer-word").textContent + $("answer-line").textContent, reasons: $("reasons").textContent, caption: $("look-wind").textContent + $("look-wave").textContent + $("look-time").textContent, timeline: `${p.leave} ${p.back} ${this.trip.place.name} ${Boolean(this.trip.storm)}` };
+  }
+
+  /** Make whatever changed glow up and down, slowly, three times. */
+  glow(before, always = []) {
+    const now = this.snapshot(), ids = [...FIELDS, ...AREAS].filter((id) => always.includes(id) || now[id] !== before[id]);
+    // On a phone the chat covers the page. Glow once it is closed and can be seen.
+    if (innerWidth <= 760 && document.body.classList.contains("agents-open")) { this.toGlow = new Set([...(this.toGlow || []), ...ids]); return; }
+    for (const id of ids) App.shine($(id));
+  }
+
+  static shine(node) {
+    clearTimeout(node.shining); node.classList.remove("glow"); void node.offsetWidth; node.classList.add("glow");
+    node.shining = setTimeout(() => node.classList.remove("glow"), 3700);
+  }
+
+  agents(open, { typing = open } = {}) {
     document.body.classList.toggle("agents-open", open); $("assistant").inert = !open; $("agents-open").setAttribute("aria-expanded", String(open));
     try { sessionStorage.setItem("karai-panel", open ? "open" : ""); } catch { /* It only reopens the panel after a key is saved. */ }
     this.view?.makeRoom(open && innerWidth > 760 ? $("assistant").offsetWidth / 2 / Math.max($("sea").clientWidth, 1) : 0);
-    (open ? document.querySelector("#ns-input") || $("agents-close") : $("agents-open")).focus({ preventScroll: true });
+    // Focus in the message box opens a phone's keyboard, so only do that for someone about to type.
+    (open ? (typing && document.querySelector("#ns-input")) || $("agents-close") : $("agents-open")).focus({ preventScroll: true });
+    if (!open && this.toGlow?.size) { const ids = this.toGlow; this.toGlow = null; $("answer").scrollIntoView({ block: "center" }); for (const id of ids) App.shine($(id)); }
   }
 
   async change(changes) {
     this.stop();
-    const answer = await this.trip.set(changes);
+    const before = this.snapshot(), answer = await this.trip.set(changes);
     if (!answer.ok) { this.say(this.words.refusal(answer)); this.render(); } else { this.say(""); this.save("boat", JSON.stringify((({ boat_length, boat_width, distance, speed }) => ({ boat_length, boat_width, distance, speed }))(this.trip.plan))); }
+    this.glow(before, answer.ok ? [] : ["answer"]);
     return answer;
   }
 
@@ -130,18 +156,38 @@ export class App {
       if (q.back !== undefined) changes.back = leave + (q.back - minutes) * 60;
     }
     if (q.hours && changes.back === undefined && q.hours <= 48) changes.back = (changes.leave ?? t.plan.leave) + q.hours * 3600;
+    const before = this.snapshot();
     if (Object.keys(changes).length) { const answer = await this.change(changes); if (!answer.ok) return { kind: "refused", answer }; }
+    // Even when the answer stays the same, show where it is.
+    this.glow(before, ["answer"]);
     return { kind: q.wants === "times" ? "times" : "trip" };
   }
 
-  /** The question box over the sea. The page itself shows the answer. */
+  /** The question box over the sea. The reply comes in the chat, and the page glows where it changed. */
   async ask(text) {
     if (!text.trim()) return $("question").focus();
-    const { kind } = await this.understand(text);
-    if (kind === "lost") return this.say(this.words.t.heard_nothing);
-    if (kind === "sos" || kind === "storm" || kind === "refused") return;
-    if (kind === "times") this.showTimes();
-    this.readOut({ quiet: !this.spoke }); this.spoke = false;
+    const aloud = this.spoke; this.spoke = false;
+    if (!this.helper?.input) {
+      // The chat could not load. The page can still answer by itself.
+      const { kind } = await this.understand(text);
+      if (kind === "lost") return this.say(this.words.t.heard_nothing);
+      if (kind === "times") this.showTimes();
+      if (aloud && kind === "trip") this.readOut();
+      return;
+    }
+    $("question").value = ""; this.agents(true, { typing: false });
+    const said = await this.helper.say(text);
+    if (aloud && said) this.speakText(said);
+  }
+
+  /** Everything behind the answer, in the chat. */
+  async report() { if (this.helper?.input) { this.agents(true, { typing: false }); await this.helper.report(); } else $("reasons").scrollIntoView({ block: "center" }); }
+
+  async speakText(text) {
+    hush(); this.speaking = true; this.labels();
+    const heard = await speak(text.replace(/[•\n]+/g, " "), this.words.language);
+    this.speaking = false; this.labels();
+    if (!heard) this.say(this.words.t.no_voice);
   }
 
   async hear() {
@@ -183,7 +229,7 @@ export class App {
     return { ok: true, language };
   }
 
-  async replay(on) { this.stop(); $("times").replaceChildren(); this.say(""); return this.trip.replay(on); }
+  async replay(on) { this.stop(); $("times").replaceChildren(); this.say(""); const before = this.snapshot(), answer = await this.trip.replay(on); this.glow(before); return answer; }
 
   showTimes(options = {}) {
     const r = this.trip.times(options), t = this.words.t, box = $("times");

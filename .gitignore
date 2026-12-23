@@ -1,3 +1,7 @@
 node_modules/
 *.log
 .env
+
+# Local secrets for the alarm relay
+.dev.vars
+.wrangler/

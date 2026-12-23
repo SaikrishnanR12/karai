@@ -1,7 +1,7 @@
 // Keeps the page itself on the phone, so SOS opens with no internet. The newest version always wins
 // when there is a connection. Forecasts are never kept: an old sea must not look like today's.
-const KEEP = "karai-1";
-const CORE = ["./", "styles.css", "site.js", "favicon.svg", "js/app.js", "js/ask.js", "js/checks.js", "js/clock.js", "js/forecast.js", "js/helper.js", "js/places.js", "js/reads.js", "js/sea-view.js", "js/sos.js", "js/timeline.js", "js/trip.js", "js/voice.js", "js/words.js", "fonts/anek-tamil-latin-wdth-normal.woff2", "fonts/anek-tamil-tamil-wdth-normal.woff2"];
+const KEEP = "karai-2";
+const CORE = ["./", "styles.css", "site.js", "favicon.svg", "family.html", "js/alarm.js", "js/app.js", "js/ask.js", "js/checks.js", "js/clock.js", "js/family.js", "js/forecast.js", "js/helper.js", "js/places.js", "js/reads.js", "js/sea-view.js", "js/sos.js", "js/timeline.js", "js/trip.js", "js/voice.js", "js/words.js", "fonts/anek-tamil-latin-wdth-normal.woff2", "fonts/anek-tamil-tamil-wdth-normal.woff2"];
 
 self.addEventListener("install", (event) => { self.skipWaiting(); event.waitUntil(caches.open(KEEP).then((kept) => kept.addAll(CORE))); });
 self.addEventListener("activate", (event) => event.waitUntil(caches.keys().then((names) => Promise.all(names.filter((n) => n.startsWith("karai-") && n !== KEEP).map((n) => caches.delete(n)))).then(() => self.clients.claim())));
@@ -17,5 +17,24 @@ self.addEventListener("fetch", (event) => {
     if (!old) return fresh;
     // A weak signal at sea can hang for minutes. Wait four seconds, then use the kept page.
     return Promise.race([fresh, new Promise((resolve) => setTimeout(() => resolve(old), 4000))]).catch(() => old);
+  })());
+});
+
+// The family's alarm. The push itself is empty, so read which kind it was, and never stay silent if that fails.
+self.addEventListener("push", (event) => event.waitUntil((async () => {
+  const state = await (await (await caches.open("family-karai")).match("family-state"))?.json();
+  if (!state) return self.registration.showNotification("Karai: SOS", { body: "1554", tag: "karai-alarm", requireInteraction: true });
+  let kind = "alarm";
+  try { kind = (await (await fetch(state.last, { signal: AbortSignal.timeout(6000) })).json()).last?.kind || "alarm"; } catch { /* Treat it as an alarm. */ }
+  const [title, body] = kind === "test" ? [state.test, state.fine] : kind === "clear" ? [state.clear, state.over] : [state.sos, state.danger];
+  // The same tag with renotify makes the phone sound again each time, without a pile of notifications.
+  await self.registration.showNotification(title, { body, tag: "karai-alarm", renotify: true, requireInteraction: kind === "alarm", silent: false, vibrate: kind === "clear" ? [200] : [900, 200, 900, 200, 900, 200, 900], icon: "favicon.svg" });
+})()));
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const page = (await (await (await caches.open("family-karai")).match("family-state"))?.json())?.page || new URL("family.html", self.registration.scope).href;
+    const open = (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).find((c) => c.url.split("#")[0] === page.split("#")[0]);
+    return open ? open.focus() : self.clients.openWindow(page);
   })());
 });

@@ -1,0 +1,1 @@
+{ "name": "Karai family alarm", "short_name": "Karai alarm", "display": "standalone", "background_color": "#0a2240", "theme_color": "#0a2240", "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }] }

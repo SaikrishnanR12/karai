@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a2240">
+<title>Karai family alarm</title>
+<link rel="manifest" href="family.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="js/family.js"></script>
+</head>
+<body class="family" data-state="off">
+<main>
+  <p class="family-name"><span lang="ta">கரை</span> Karai</p>
+  <section class="when-off">
+    <h1 id="title">Family alarm</h1>
+    <p id="intro"></p>
+    <button id="arm" type="button">Turn on the alarm</button>
+  </section>
+  <section class="when-alarm" role="alert">
+    <h1 id="alarm-title"></h1>
+    <p id="alarm-line"></p>
+    <p id="tap" class="family-tap" hidden></p>
+    <button id="seen" type="button"></button>
+    <p id="told" role="status"></p>
+    <div class="when-sos">
+      <p id="first"></p>
+      <div class="sos-acts"><a class="sos-act" href="tel:1554"><strong id="guard-name"></strong><span>1554</span></a><a class="sos-act" href="tel:112"><strong id="police-name"></strong><span>112</span></a></div>
+      <div class="sos-place"><strong id="place"></strong><span id="place-note"></span></div>
+      <p><a id="map" class="button" target="_blank" rel="noopener"></a></p>
+    </div>
+  </section>
+  <section class="when-ready">
+    <h1 id="ready-title"></h1>
+    <p id="line" class="family-line" role="status"></p>
+    <p id="volume" class="sos-signal"></p>
+    <p id="open-note"></p>
+    <p id="closed-note"></p>
+    <button id="play" type="button"></button>
+  </section>
+</main>
+</body>
+</html>

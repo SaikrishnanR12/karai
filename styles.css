@@ -152,6 +152,17 @@ dialog h2 { font-size: 1.4rem; line-height: 1.2; } dialog p { margin: .6rem 0; }
 dialog label { display: block; margin: .8rem 0; } dialog input { width: 100%; margin-top: .25rem; }
 dialog > .quiet { margin-top: .9rem; }
 
+/* ---- What just changed glows, slowly, three times ---- */
+@keyframes glow { 50% { box-shadow: 0 0 0 4px #fff, 0 0 26px 9px var(--care); } }
+@keyframes glow-in { 50% { opacity: 1; } }
+.glow { animation: glow 1.2s ease-in-out 3; position: relative; z-index: 1; }
+.answer.glow, .reasons.glow, .caption.glow, .timeline.glow { animation: none; }
+.answer.glow::after, .reasons.glow::after, .caption.glow::after, .timeline.glow::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 0 5px #fff, inset 0 0 44px 14px var(--care); animation: glow-in 1.2s ease-in-out 3; }
+.reasons.glow::after { inset: -.4rem -.9rem; }
+#report { margin-top: .7rem; background: rgb(6 23 48 / .92); color: #fff; border: 0; }
+#report:hover { background: var(--deep); }
+.answer[data-level="loading"] #report, .answer[data-level="unknown"] #report { display: none; }
+
 /* ---- SOS ---- */
 .sos-open { background: var(--stay); color: #fff; border: 0; font-weight: 800; font-size: 1.1rem; letter-spacing: .04em; padding: .42rem 1rem .34rem; }
 .sos-open:hover { background: #c93521; }
@@ -174,6 +185,22 @@ dialog > .quiet { margin-top: .9rem; }
 .sos-person { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; } .sos-person b { flex: 1 1 8rem; }
 .sos-row { display: grid; grid-template-columns: 1fr 1.3fr; gap: .6rem; } .sos-row label { margin: .3rem 0; }
 .sos-save { background: var(--white); color: var(--on); margin-right: .5rem; } .sos-save:hover { background: #d9e9fb; }
+
+.sos-alarm.is-on { background: var(--care); color: var(--on); border-radius: 4px; padding: .8rem 1rem; } .sos-alarm.is-on p { margin: 0 0 .6rem; } .sos-alarm .sos-act { background: var(--lift); border-color: var(--care); color: var(--ink); }
+.sos-phones:not(:empty) { border-top: 1px solid var(--edge); margin-top: 1.2rem; padding-top: .9rem; } .sos-phones small { display: block; font-weight: 400; color: var(--soft); }
+
+/* ---- The family's alarm page ---- */
+.family { background: var(--navy); min-height: 100vh; } .family main { max-width: 34rem; margin: 0 auto; padding: 1.4rem 1.3rem 3rem; } .family h1 { font-size: 2.3rem; line-height: 1.08; margin: 1.2rem 0 .8rem; text-wrap: balance; } .family p { margin: .7rem 0; font-size: 1.08rem; }
+.family-name { font-weight: 700; color: var(--soft); }
+.family section { display: none; } .family[data-state="off"] .when-off, .family[data-state="ready"] .when-ready, .family[data-state="alarm"] .when-alarm, .family[data-state="clear"] .when-alarm, .family[data-state="clear"] .when-ready { display: block; }
+#arm, #seen { width: 100%; font-size: 1.5rem; font-weight: 800; padding: 1.1rem 1rem 1rem; border: 0; background: var(--white); color: var(--on); margin-top: .8rem; }
+.family-line::before { content: ""; display: inline-block; width: .7em; height: .7em; border-radius: 50%; background: var(--care); margin-right: .5em; } .family-line[data-on="true"]::before { background: var(--go); }
+#closed-note[data-on="false"] { border-left: 5px solid var(--care); padding-left: .8rem; }
+.family[data-state="alarm"][data-kind="alarm"] { background: var(--stay); } .family[data-state="alarm"][data-kind="alarm"] .family-name { color: #fff; }
+@keyframes siren { 50% { background: #7d1408; } } .family[data-state="alarm"][data-kind="alarm"]:has(#seen:not([hidden])) { animation: siren 1.4s ease-in-out infinite; }
+.family-tap { background: var(--care); color: var(--on); font-weight: 700; padding: .6rem .9rem; border-radius: 4px; }
+.family .sos-act:first-child { border-color: #fff; background: #9e1d0e; }
+.family[data-kind="test"] .when-sos, .family[data-state="clear"] .when-sos, .family[data-state="clear"] #seen, .family[data-state="clear"] #tap { display: none; }
 
 /* ---- A shore link, opened by someone waiting ---- */
 .shore { display: none; }
@@ -210,7 +237,7 @@ dialog > .quiet { margin-top: .9rem; }
   .more { grid-template-columns: minmax(0, 1fr); padding-top: 2.5rem; }
   button, select, input { min-height: 42px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } .glow { outline: 4px solid var(--care); } }
 @media (forced-colors: active) { .answer, .reasons li { border: 1px solid; } }
 
 /* ---- The chat itself, from Cognizant's runtime ---- */

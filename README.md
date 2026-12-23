@@ -22,6 +22,8 @@ It is an [open agentic website](https://github.com/cognizant-ai-labs/agentic-web
 - **Keeps someone on shore informed.** A shore link shows when the boat is due, whether the forecast got worse, and whom to call if it is late. The trip sits after the `#`, so it is not sent to this site's server.
 - **Replays a real cyclone.** See what the forecasts said as Cyclone Murasu passed Chennai in November 2026.
 - **Opens SOS.** One red button gives the Coast Guard's number (1554), police, fire and ambulance (112), and a message to the family with the phone's position. It works with no internet once the page has been opened before.
+- **Sounds an alarm on the family's phones.** Each person opens their own link once. After that, one press in SOS sounds a siren on their page or sends a notification if it is closed, shows where the boat is, and tells the boat who has seen it. This needs the relay below.
+- **Shows what changed.** After a question, the parts of the page that changed glow, and a detailed report is one press away.
 - **Answers with nothing to set up.** Karai's own helper answers in the chat with no AI, no account and no cost. People with an AI account can hand the chat to the three agents.
 
 ## The agents
@@ -57,7 +59,7 @@ Any site can use two read-only checks, `check_trip` and `find_good_times`. A fis
 
 It also says *Take care* when the wind blows against the current, builds quickly or turns, and when the cyclone list cannot be read. If any hour of the trip has no forecast, there is no answer. An answer also expires once the leaving time has passed.
 
-**SOS does not call or send by itself.** No web page can. It opens the phone's own dialler and messages, already filled in, and the person presses call or send. That needs a phone signal, so the page also names VHF channel 16, the distress transmitter and flares. It has not been tried in a real emergency or with the Coast Guard.
+**SOS does not call or text by itself.** No web page can. It opens the phone's own dialler and messages, already filled in, and the person presses call or send. That needs a phone signal, and the family alarm needs internet, so the page also names VHF channel 16, the distress transmitter and flares. It has not been tried in a real emergency or with the Coast Guard.
 
 **Limits.** Karai is not an official warning. It does not know the engine, the load, the crew, or the surf at the river mouth, and forecasts are least reliable close to the shore. No fishing community has tested it yet, and a native speaker should review the Tamil before anyone depends on it.
 
@@ -83,9 +85,18 @@ node ../agentic-web/skills/agentify-website/scripts/build_network.mjs karai.hoco
 | `js/checks.js` | The rules. No page, network or AI |
 | `js/forecast.js` | Reads the forecasts and keeps the worst of each hour |
 | `js/ask.js`, `js/helper.js` | Read a question and answer it without AI |
+| `js/alarm.js`, `js/family.js`, `relay/` | The family alarm: the sealed line, the family's page and the relay |
 | `js/sos.js`, `sw.js` | SOS, and the copy of the page kept on the phone for use offline |
 | `js/trip.js` | The trip. Buttons, voice and agents all go through it |
 | `js/sea/` | The 3D sea, sky and boat |
+
+## The family alarm
+
+A closed page can only be woken by a server, so `relay/` holds a small Cloudflare Worker that fits the free plan. It never sees who is in danger or where: the browser seals each alarm with AES-GCM, using a key that travels only after the `#` of the family link. The relay sees a random id, the kind of message, when it was sent and each phone's push address. It rings closed phones again every 30 seconds for up to ten minutes, until someone answers.
+
+No page can raise a phone's volume. The siren uses the full range of the sound file, and the page asks the family to turn the volume up. On an iPhone, notifications need the page to be added to the Home Screen first, which has not been tested.
+
+To switch it on: deploy `relay/` with `wrangler deploy`, store a P-256 private key as the secret `PUSH_PRIVATE_KEY`, and put the relay's address and the public key into `SETTINGS` in `js/alarm.js`. While `SETTINGS` is empty, the page hides the alarm and everything else works.
 
 ## Privacy
 

@@ -49,6 +49,7 @@
     <div id="answer" class="answer" data-level="loading" tabindex="-1" aria-live="polite">
       <h2 id="answer-word">Reading the forecast…</h2>
       <p id="answer-line"></p>
+      <button id="report" type="button" data-t="report">See a detailed report</button>
     </div>
 
     <div class="actions">
@@ -72,9 +73,9 @@
     <button id="listen" type="button" data-t="listen">Speak</button>
     <button type="submit" data-t="send">Ask</button>
   </form>
-  <button id="agents-open" type="button" class="talk" aria-expanded="false" aria-controls="assistant" data-t="agents">Ask Karai</button>
+  <button id="agents-open" type="button" class="talk" aria-expanded="false" aria-controls="assistant" data-t="chat">Open chat</button>
 
-  <div class="caption">
+  <div id="caption" class="caption">
     <strong id="look-time"></strong>
     <span id="look-wind"></span><span id="look-wave"></span><span id="look-light"></span>
     <span class="caption-actions"><button id="play" type="button">Play the trip</button><button id="storm" type="button">Replay a real cyclone</button></span>

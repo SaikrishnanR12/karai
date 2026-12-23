@@ -1,3 +1,5 @@
+import { HIGHEST, checkHour } from "./checks.js";
+
 /**
  * Karai's own helper: answers in the chat with no AI, no account and no cost, so a fisher can ask at once.
  * It understands trips, better times, reasons and danger. For anything else it says what it can do.
@@ -20,6 +22,8 @@ const SAY = {
     sos: "Press “Call the Coast Guard” now. Nothing is sent until you call or press send.",
     storm: "The page now shows Cyclone Murasu, with the forecasts kept from November 2026. It is not today's sea.",
     lost: "I can check a trip, find a better time, or open SOS. Try: Can I go from Chennai at 4 tomorrow morning and be back by 11?",
+    report: "Give me a detailed report on this trip.", title: "Detailed report", within: "Within the limits", boat: (p) => `Boat ${p.boat_length} m long, ${p.boat_width} m wide, going ${p.distance} km out.`, checks: "Every check", hours: "Hour by hour (wind and gusts in km/h, usual and highest wave in m)",
+    unknown: "Not in this report: your engine, your load, the surf at the river mouth and the rocks. Forecasts are weakest close to the shore.", more: "To talk it over with the three AI agents, open “Change who answers” below.",
     better: "Better times:", none: "No time in the next days passes every check.", to: "to", official: "Always check the official warning before you leave.",
     people: (n) => `For ${n} people: this check does not know your load. Carry a life jacket for each person, and no more people than the boat is allowed.`,
   },
@@ -29,6 +33,8 @@ const SAY = {
     sos: "இப்போதே “கடலோரக் காவல்படையை அழை” பொத்தானை அழுத்துங்கள். நீங்கள் அழைக்கும் வரை அல்லது அனுப்பும் வரை யாருக்கும் தெரியாது.",
     storm: "இப்போது பக்கம் முராசு புயலைக் காட்டுகிறது. இது 2026 நவம்பரின் கணிப்பு. இன்றைய கடல் அல்ல.",
     lost: "பயணத்தைச் சரிபார்க்க, நல்ல நேரம் தேட, SOS திறக்க என்னால் முடியும். இப்படிக் கேளுங்கள்: நாளை காலை 4 மணிக்குப் போய் 11 மணிக்குத் திரும்பலாமா?",
+    report: "இந்தப் பயணத்தைப் பற்றி விரிவான அறிக்கை தாருங்கள்.", title: "விரிவான அறிக்கை", within: "அளவுக்குள்", boat: (p) => `படகு ${p.boat_length} மீ நீளம், ${p.boat_width} மீ அகலம், ${p.distance} கி.மீ தூரம்.`, checks: "எல்லாச் சரிபார்ப்புகளும்", hours: "மணிக்கு மணி (காற்று, திடீர்க் காற்று கி.மீ/மணி; அலை, மிக உயர அலை மீ)",
+    unknown: "இந்த அறிக்கையில் இல்லாதவை: உங்கள் இயந்திரம், சுமை, முகத்துவார அலை, பாறைகள். கரை அருகில் கணிப்பு தவறும் வாய்ப்பு அதிகம்.", more: "மூன்று AI உதவியாளர்களுடன் பேச, கீழே “யார் பதில் சொல்வது” என்பதைத் திறக்கவும்.",
     better: "நல்ல நேரங்கள்:", none: "அடுத்த சில நாட்களில் எல்லா அளவுக்கும் பொருந்தும் நேரம் இல்லை.", to: "முதல்", official: "புறப்படும் முன் அதிகாரப்பூர்வ எச்சரிக்கையைப் பாருங்கள்.",
     people: (n) => `${n} பேர்: உங்கள் சுமை இதற்குத் தெரியாது. ஒவ்வொருவருக்கும் உயிர்காப்பு உடை எடுத்துச் செல்லுங்கள். படகுக்கு அனுமதித்த எண்ணிக்கைக்கு மேல் ஏற்ற வேண்டாம்.`,
   },
@@ -49,6 +55,14 @@ export function reply(done, { words, trip, people }) {
   const { result, plan, place } = trip;
   if (!result?.ok) return w.refusal(result || trip.problem) || w.t.loading;
   lines.push(`${w.t[result.answer]}.`, `${w.language === "ta" ? place.tamil || place.name : place.name}, ${w.day(plan.leave, trip.now())} ${w.hour(plan.leave)} – ${w.hour(plan.back)}`, "");
+  if (done.kind === "report") {
+    const grade = (level) => (level === "go" ? t.within : w.t[level]);
+    const rows = trip.forecast.hours.filter((h) => h.time > plan.leave - 3600 && h.time <= plan.back).map((h) => {
+      const level = checkHour(h, trip.boat).reduce((a, c) => (c.score > a.score ? c : a)).level;
+      return `• ${w.hour(h.time)}: ${Math.round(h.wind)} / ${Math.round(h.gust)}, ${h.wave.toFixed(1)} / ${(h.wave * HIGHEST).toFixed(1)}. ${grade(level)}`;
+    });
+    return [t.title, ...lines.slice(0, 2), t.boat(plan), "", t.checks, ...result.checks.map((c) => `• ${grade(c.level)}: ${w.check(c, plan).join(". ")}`), ...w.notes(result, plan).map((n) => `• ${n}`), "", t.hours, ...rows, "", ...(result.answer === "go" || trip.storm ? [] : [...times(), ""]), t.unknown, "", t.official, "", t.more].join("\n");
+  }
   const wary = result.checks.filter((c) => c.level !== "go");
   for (const c of (done.kind === "why" ? result.checks : (wary.length ? wary : result.checks).slice(0, 2))) lines.push(`• ${w.check(c, plan).join(". ")}`);
   if (done.kind === "why") for (const note of w.notes(result, plan)) lines.push(`• ${note}`);
@@ -92,17 +106,27 @@ export class Helper {
 
   bubble(kind, text) { const b = document.createElement("div"); b.className = `ns-msg ${kind}`; b.textContent = text; this.list.append(b); this.list.scrollTop = this.list.scrollHeight; return b; }
 
-  async answer(text) {
+  /** A question from the box on the page, or a report. Whoever is chosen answers it. */
+  async say(text) {
+    if (this.own) return this.answer(text);
+    this.input.value = text; this.button.click();
+    return null;
+  }
+  report() { const text = SAY[this.page.words.language].report; return this.own ? this.answer(text, { kind: "report" }) : this.say(text); }
+
+  async answer(text, known) {
     text = text.trim();
-    if (!text || this.busy) return;
+    if (!text || this.busy) return null;
     this.busy = true; this.input.value = ""; this.bubble("user", text);
     const bubble = this.bubble("bot", "…");
     try {
-      const done = await this.page.understand(text), people = countPeople(text);
+      const done = known || (await this.page.understand(text)), people = countPeople(text);
       if (people) this.page.setPeople(people);
       bubble.textContent = reply(done, { words: this.page.words, trip: this.page.trip, people });
       if (done.kind === "times") this.page.showTimes();
     } catch (error) { console.error("The helper could not answer", error); bubble.textContent = SAY[this.page.words.language].lost; }
-    this.busy = false; bubble.scrollIntoView({ block: "nearest" }); this.list.scrollTop = Math.max(0, bubble.offsetTop - this.list.offsetTop - 60);
+    this.busy = false; bubble.classList.add("glow"); setTimeout(() => bubble.classList.remove("glow"), 3700);
+    bubble.scrollIntoView({ block: "nearest" }); this.list.scrollTop = Math.max(0, bubble.offsetTop - this.list.offsetTop - 60);
+    return bubble.textContent;
   }
 }

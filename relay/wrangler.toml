@@ -1,0 +1,21 @@
+# Karai's alarm relay. It fits Cloudflare's free plan. PUSH_PRIVATE_KEY is a secret: never write it here.
+name = "karai-alarm"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ORIGINS = "https://saikrishnanr12.github.io"
+CONTACT = "https://saikrishnanr12.github.io/karai/"
+
+[[durable_objects.bindings]]
+name = "LINES"
+class_name = "FamilyLine"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["FamilyLine"]
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
