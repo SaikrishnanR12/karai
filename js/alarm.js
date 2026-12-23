@@ -3,7 +3,7 @@
  * the family link, after the #. The relay in between sees a random id and sealed boxes, nothing else.
  */
 /** Where the relay runs, and its public push key. Empty means the alarm is not switched on yet. */
-const SETTINGS = { relay: "", pushKey: "" };
+const SETTINGS = { relay: "https://karai-alarm.karai-ai.workers.dev", pushKey: "BBu_VCPKbmqsJKvQndlIEbPRbtCQVaBonSDV7TzuuNvMONmhkc-bcY-hCI6sXTxbvxhn-lxWLY6q_jT6nif51M0" };
 const local = typeof location !== "undefined" && ["localhost", "127.0.0.1"].includes(location.hostname);
 export function settings() {
   // Tests on this computer may name a local relay.

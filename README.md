@@ -127,7 +127,7 @@ No page can raise a phone's volume or open itself, so Android phones get a small
 
 It was tested on an emulated Pixel with Android 17: locked, on Do Not Disturb, and in airplane mode. It has not been tested on a real phone, and some makers stop apps in the background to save battery. On other phones the page itself sounds the siren while it is open, and sends a notification when it is closed. On an iPhone, notifications need the page to be added to the Home Screen first, which has not been tested.
 
-To switch it on: deploy `relay/` with `wrangler deploy`, store a P-256 private key as the secret `PUSH_PRIVATE_KEY`, and put the relay's address and the public key into `SETTINGS` in `js/alarm.js`. While `SETTINGS` is empty, the page hides the alarm and everything else works.
+The live site uses its own copy of this relay. To run your own: deploy `relay/` with `wrangler deploy`, store a P-256 private key as the secret `PUSH_PRIVATE_KEY`, and put the relay's address and the public key into `SETTINGS` in `js/alarm.js`. While `SETTINGS` is empty, the page hides the alarm and everything else works.
 
 ## Privacy
 
