@@ -53,8 +53,9 @@ export class Family {
     if (!isSecret(link.secret) || !settings().relay) { $("intro").textContent = isSecret(link.secret) ? t.off : t.bad; $("arm").hidden = true; return; }
     if (/Android/.test(navigator.userAgent)) {
       document.body.classList.add("needs-app");
-      for (const [id, text] of Object.entries({ "app-title": t.app, "app-why": t.why, "app-get": t.getApp, "app-get-note": t.getNote, "app-join": t.joinApp, "app-join-note": t.joinNote, "app-else": t.appElse, "app-copy": t.copy, arm: t.without, "ready-title": t.weak })) $(id).textContent = text;
-      $("app-copy").onclick = async () => { try { await navigator.clipboard.writeText(location.href); $("app-copy").textContent = t.copied; } catch { prompt(t.copy, location.href); } };
+      for (const [id, text] of Object.entries({ "app-title": t.app, "app-why": t.why, "app-get": t.getApp, "app-get-note": t.getNote, "app-join": t.joinApp, "app-join-note": t.joinNote, "app-else": t.appElse, "app-copy": t.copy, arm: t.without, "ready-title": t.weak })) if ($(id)) $(id).textContent = text;
+      // A browser may still show an older copy of the page for a few minutes.
+      if ($("app-copy")) $("app-copy").onclick = async () => { try { await navigator.clipboard.writeText(location.href); $("app-copy").textContent = t.copied; } catch { prompt(t.copy, location.href); } };
       $("app-get").href = "app/karai-alarm.apk"; $("app-join").href = appLink(location.href, { secret: link.secret, from: link.from, to: link.who, language: link.language });
     }
     // Opened again, or from a notification: listen at once. The siren may need one touch.
