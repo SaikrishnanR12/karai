@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "karai",
+      "front_man": "karai_guide",
+      "aliases": [
+        "karai",
+        "karai_guide"
+      ],
+      "url": "karai"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

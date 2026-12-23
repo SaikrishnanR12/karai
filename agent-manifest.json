@@ -1,0 +1,89 @@
+{
+  "brand": "Karai",
+  "networks": [
+    {
+      "name": "karai",
+      "front_man": "karai_guide",
+      "hocon": "./karai.network.json",
+      "description": "Tell me when you want to go to sea and in what boat. I will check the forecast and show you the sea.",
+      "tags": [
+        "agentified-website",
+        "fishing",
+        "safety",
+        "weather",
+        "tamil"
+      ],
+      "sample_queries": [
+        "Can I go out from Chennai at 4 tomorrow morning in a 7 metre boat and be back by 11?",
+        "நாளை ராமேஸ்வரத்தில் இருந்து 6 மணி நேரம் போக நல்ல நேரம் எது?",
+        "What is the strongest reason not to go?",
+        "Show me the sea when it is at its worst.",
+        "What would you have said during the November cyclone?",
+        "Make a link for my family. My name is Murugan."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "This network calls no other site. Any site may call it."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "karai",
+    "front_man": "karai_guide",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0a2240"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "karai",
+        "front_man": "karai_guide",
+        "aliases": [
+          "karai",
+          "karai_guide"
+        ],
+        "url": "karai"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_trip",
+      "set_trip",
+      "undo_change",
+      "show_sea",
+      "replay_cyclone",
+      "make_shore_link",
+      "set_language",
+      "check_trip",
+      "find_good_times"
+    ]
+  }
+}

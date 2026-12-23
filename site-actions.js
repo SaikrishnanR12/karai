@@ -1,0 +1,91 @@
+// Registers this page's operations with the agent runtime. Each one wraps what the page's own
+// buttons use, so agents and people follow the same rules.
+import { App } from "./js/app.js";
+import { Reads, placeSchema, rangeSchema, timeSchema } from "./js/reads.js";
+
+const empty = { type: "object", properties: {}, additionalProperties: false };
+const trip = () => App.page.trip;
+
+/** The page's own trip fills in whatever a "what if" question leaves out. */
+function withTrip(definition, read) {
+  return {
+    ...definition,
+    description: `${definition.description} On this page, anything left out is taken from the trip on the page.`,
+    inputSchema: { ...definition.inputSchema, required: [] },
+    execute: read,
+  };
+}
+
+function mixed(args) {
+  const base = trip().asArguments();
+  if (args.place !== undefined || args.latitude !== undefined) { delete base.place; delete base.latitude; delete base.longitude; }
+  if (args.leave !== undefined && args.back === undefined) {
+    const { clock, plan } = trip(), start = clock.read(args.leave);
+    if (start !== null) base.back = clock.local(start + plan.back - plan.leave);
+  }
+  return { ...base, ...args };
+}
+
+class SiteActions {
+  static registerActions(actions) {
+    actions.register({
+      name: "get_trip",
+      description: "Read this page: the time now at the harbour, the trip, the answer with every reason, which hour the 3D sea is showing, and whether a past cyclone is being replayed. Call it before answering about the trip on the page, and again in each turn that needs it: the visitor can also change the page.",
+      effect: "read",
+      inputSchema: empty,
+      execute: async () => { await App.page.ready; return App.page.getState(); },
+    });
+    actions.register({
+      name: "set_trip",
+      description: "Put the visitor's trip on the page and check it. Call it when they say where, when or in what boat they want to go. Send everything in one call, and leave out what they did not say. Moving only the start keeps the length of the trip. Can be undone. Returns the answer with every reason, or ok false with a reason and no change.",
+      effect: "write",
+      inputSchema: { type: "object", additionalProperties: false, properties: { ...placeSchema(), leave: timeSchema("When the boat leaves."), back: timeSchema("When it is back."), ...rangeSchema() } },
+      execute: async (args) => { await App.page.ready; return App.page.change(args); },
+    });
+    actions.register({
+      name: "undo_change",
+      description: "Undo the last change to the trip, whoever made it. Call it only when the visitor asks.",
+      effect: "write",
+      inputSchema: empty,
+      execute: () => trip().undo(),
+    });
+    actions.register({
+      name: "show_sea",
+      description: "Move the page's 3D sea to one time in the forecast, so the visitor can see it. Changes only the view, not the trip.",
+      effect: "write",
+      inputSchema: { type: "object", additionalProperties: false, required: ["time"], properties: { time: timeSchema("The moment to show.") } },
+      execute: ({ time }) => { App.page.stop(); return trip().lookAt(time); },
+    });
+    actions.register({
+      name: "replay_cyclone",
+      description: "Replay Cyclone Murasu off Chennai with the forecasts kept from 1 to 4 November 2026, or go back to today's sea. The visitor's own trip is kept and comes back. Returns the page as it then is.",
+      effect: "write",
+      inputSchema: { type: "object", additionalProperties: false, required: ["on"], properties: { on: { type: "boolean", description: "True to replay the cyclone, false for today's sea." } } },
+      execute: async ({ on }) => { await App.page.ready; await App.page.replay(on); return App.page.getState(); },
+    });
+    actions.register({
+      name: "make_shore_link",
+      description: "Make a link to this trip for someone waiting on shore, and show it on the page. It sends nothing: the visitor sends the link. Call it only when they ask to share the trip or to have someone watch for them.",
+      effect: "write",
+      inputSchema: { type: "object", additionalProperties: false, properties: { name: { type: "string", maxLength: 40, description: "The name the visitor gave for the link. Leave it out if they gave none." } } },
+      execute: async (args) => { await App.page.ready; return App.page.makeShoreLink(args); },
+    });
+    actions.register({
+      name: "set_language",
+      description: "Show the page in Tamil or English. Call it when the visitor writes in the other language or asks for it.",
+      effect: "write",
+      inputSchema: { type: "object", additionalProperties: false, required: ["language"], properties: { language: { type: "string", enum: ["ta", "en"], description: "ta for Tamil, en for English." } } },
+      execute: ({ language }) => App.page.setLanguage(language),
+    });
+    actions.register(withTrip(Reads.checkDefinition(), async (args) => { await App.page.ready; return trip().storm ? { ok: false, reason: "The page is replaying a past cyclone. Read it with website_get_trip." } : Reads.check(mixed(args)); }));
+    actions.register(withTrip(Reads.timesDefinition(), async (args) => {
+      await App.page.ready;
+      if (trip().storm) return { ok: false, reason: "The page is replaying a past cyclone. Go back to today's sea first." };
+      const { leave, back, ...rest } = mixed(args);
+      return Reads.times({ trip_hours: (trip().plan.back - trip().plan.leave) / 3600, ...rest });
+    }));
+  }
+}
+
+// The runtime calls the module's registerActions export.
+export const registerActions = SiteActions.registerActions;

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karai: can my boat go out?</title>
+<meta name="description" content="Karai checks a small boat's trip against live forecasts from several weather centres, in Tamil and English, and shows you the sea you would meet. An open agentic website.">
+<meta property="og:title" content="Karai: can my boat go out?">
+<meta property="og:description" content="Check a small boat's trip against the live forecast, in Tamil and English, and see the sea you would meet.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/karai.jpg">
+<meta name="theme-color" content="#0a2240">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="agent-manifest" href="agent-manifest.json">
+<link rel="preload" href="fonts/anek-tamil-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="js/app.js"></script>
+<script type="module" src="site.js"></script>
+</head>
+<body data-state="loading">
+<a class="skip" href="#answer">Skip to the answer</a>
+<main class="stage">
+  <canvas id="sea" class="sea" aria-hidden="true"></canvas>
+
+  <section class="card" aria-labelledby="answer-word">
+    <header>
+      <h1><a href="./"><span lang="ta">கரை</span> Karai</a></h1>
+      <button id="language" type="button" class="quiet" lang="ta">தமிழ்</button>
+    </header>
+
+    <div id="shore" class="shore" role="status">
+      <strong id="shore-title"></strong>
+      <p id="shore-line"></p>
+      <p id="shore-change"></p>
+      <button id="own-trip" type="button" class="quiet"><span class="en">Check a trip of your own</span><span class="ta" lang="ta">உங்கள் பயணத்தைச் சரிபாருங்கள்</span></button>
+    </div>
+
+    <form class="trip" onsubmit="return false">
+      <label class="wide"><span data-t="from">From</span><select id="place"></select></label>
+      <label><span data-t="leave">Leave</span><select id="leave-day"></select></label>
+      <label><span data-t="at">at</span><select id="leave-time"></select></label>
+      <label><span data-t="back">Back</span><select id="back-time"></select></label>
+      <label><span data-t="long"></span><input id="boat_length" type="number" min="3" max="15" step="0.1" inputmode="decimal"></label>
+      <label><span data-t="wide"></span><input id="boat_width" type="number" min="0.8" max="5" step="0.01" inputmode="decimal"></label>
+      <label><span data-t="out"></span><input id="distance" type="number" min="0.5" max="40" step="0.5" inputmode="decimal"></label>
+    </form>
+
+    <div id="answer" class="answer" data-level="loading" tabindex="-1" aria-live="polite">
+      <h2 id="answer-word">Reading the forecast…</h2>
+      <p id="answer-line"></p>
+    </div>
+
+    <div class="actions">
+      <button id="find" type="button" data-t="find">Find a better time</button>
+      <button id="read-out" type="button">Read aloud</button>
+      <button id="share" type="button" data-t="share">Make a shore link</button>
+      <button id="undo" type="button" class="quiet" data-t="undo">Undo</button>
+    </div>
+    <p id="message" class="message" role="status"></p>
+    <div id="times" class="times"></div>
+
+    <ul id="reasons" class="reasons"></ul>
+    <figure id="figure" hidden><svg viewBox="0 0 340 118" aria-hidden="true"></svg><figcaption data-t="scale"></figcaption></figure>
+    <p class="official"><a href="https://rsmcnewdelhi.imd.gov.in/fishermen-warning.php" target="_blank" rel="noopener" data-t="official">Always check the official warning before you leave</a></p>
+  </section>
+
+  <form id="ask-form" class="ask">
+    <label for="question" data-t="ask">Ask about a trip</label>
+    <input id="question" type="text" autocomplete="off" maxlength="200">
+    <button id="listen" type="button" data-t="listen">Speak</button>
+    <button type="submit" data-t="send">Ask</button>
+  </form>
+  <button id="agents-open" type="button" class="talk" aria-expanded="false" aria-controls="assistant" data-t="agents">Talk to the agents</button>
+
+  <div class="caption">
+    <strong id="look-time"></strong>
+    <span id="look-wind"></span><span id="look-wave"></span><span id="look-light"></span>
+    <span class="caption-actions"><button id="play" type="button">Play the trip</button><button id="storm" type="button">Replay a real cyclone</button></span>
+  </div>
+  <p class="storm-note" data-t="past"></p>
+  <p class="no-sea-note"><span class="en">This device cannot draw the 3D sea. Everything else works.</span><span class="ta" lang="ta">இந்தக் கருவியால் 3D கடலைக் காட்ட முடியாது. மற்ற அனைத்தும் வேலை செய்யும்.</span></p>
+
+  <div id="timeline" class="timeline"></div>
+
+  <section id="assistant" class="assistant" aria-labelledby="assistant-heading" inert>
+    <header><h2 id="assistant-heading" data-t="agents">Talk to the agents</h2><button id="agents-close" type="button" class="quiet" data-t="close">Close</button></header>
+    <p class="en">A guide, a forecaster and a safety watch. They work this page for you, in Tamil or English.</p>
+    <p class="ta" lang="ta">வழிகாட்டி, வானிலையாளர், பாதுகாப்புக் காவலர். தமிழிலோ ஆங்கிலத்திலோ கேளுங்கள்.</p>
+    <p id="assistant-status" role="status">Connecting the agents… If this message stays, they could not load. You can still use the page directly.</p>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <div data-ns-slot="chat"></div>
+      <div data-ns-slot="settings"></div>
+      <div data-ns-slot="agents"></div>
+    </div>
+    <details class="try"><summary>Things to ask</summary>
+      <ul>
+        <li>Can I go out from Chennai at 4 tomorrow morning and be back by 11?</li>
+        <li lang="ta">நாளை ராமேஸ்வரத்தில் இருந்து 6 மணி நேரம் போக நல்ல நேரம் எது?</li>
+        <li>What is the strongest reason not to go?</li>
+        <li>What would you have said during the November cyclone?</li>
+      </ul>
+    </details>
+    <p class="assistant-note">Your messages and this trip go to the AI provider you choose. Agents can make mistakes. The answer on the page comes from fixed rules, not from AI.</p>
+  </section>
+</main>
+
+<section class="more" aria-labelledby="limits-heading">
+  <div class="rules">
+    <h2 id="limits-heading" data-t="limits">How it decides</h2>
+    <p class="en">The answer comes from fixed rules, not from AI. One failed check is enough for “Don't go”. The agents can explain an answer, but they cannot change it.</p>
+    <p class="ta" lang="ta">பதில் AI-யிடமிருந்து வருவதில்லை. நிலையான விதிகளிலிருந்து வருகிறது. ஒரு அளவு தவறினாலும் “போக வேண்டாம்” என்று சொல்லும்.</p>
+    <div class="scroll"><table>
+      <thead><tr><th></th><th data-t="care">Take care</th><th data-t="stay">Don't go</th><th><span class="en">Why this limit</span><span class="ta" lang="ta">காரணம்</span></th></tr></thead>
+      <tbody>
+        <tr><th><span class="en">Wind</span><span class="ta" lang="ta">காற்று</span></th><td>29 km/h</td><td>35 km/h</td><td><span class="en">Indian <a href="https://rsmcnewdelhi.imd.gov.in/fishermen-warning.php">fishermen's warnings</a> commonly start at 35 to 45 km/h.</span><span class="ta" lang="ta">இந்திய மீனவர் எச்சரிக்கைகள் பொதுவாக 35–45 கி.மீ/மணி முதல் தொடங்குகின்றன.</span></td></tr>
+        <tr><th><span class="en">Gusts</span><span class="ta" lang="ta">திடீர்க் காற்று</span></th><td>40 km/h</td><td>50 km/h</td><td><span class="en">Our own choice, just under the 55 km/h gusts those warnings name.</span><span class="ta" lang="ta">எங்கள் சொந்த அளவு.</span></td></tr>
+        <tr><th><span class="en">Waves</span><span class="ta" lang="ta">அலை</span></th><td><span class="en">Highest wave taller than the boat is wide</span><span class="ta" lang="ta">படகின் அகலத்தை விட உயரம்</span></td><td><span class="en">2 m, or a steep wave taller than the boat is wide</span><span class="ta" lang="ta">2 மீ, அல்லது செங்குத்தான உயர அலை</span></td><td><span class="en">A breaking wave taller than a boat's width can roll her over, says the <a href="https://assets.publishing.service.gov.uk/media/6697d3ba0808eaf43b50d15f/197-070_MCA_Stability_PV.pdf">UK coastguard agency</a>. Our highest wave is 1.86 times the forecast height.</span><span class="ta" lang="ta">படகின் அகலத்தை விட உயரமான அலை உடைந்தால் படகு கவிழலாம்.</span></td></tr>
+        <tr><th><span class="en">Thunder</span><span class="ta" lang="ta">இடி</span></th><td><span class="en">One centre, or unstable air</span><span class="ta" lang="ta">ஒரு மையம்</span></td><td><span class="en">Two centres or more</span><span class="ta" lang="ta">இரண்டு மையங்கள்</span></td><td><span class="en">Our own choice. There is no shelter in an open boat.</span><span class="ta" lang="ta">திறந்த படகில் பாதுகாப்பு இல்லை.</span></td></tr>
+        <tr><th><span class="en">Cyclone</span><span class="ta" lang="ta">புயல்</span></th><td>1000 km</td><td>500 km</td><td><span class="en">Our own choice, from the active storms listed by <a href="https://www.gdacs.org/">GDACS</a>.</span><span class="ta" lang="ta">எங்கள் சொந்த அளவு.</span></td></tr>
+        <tr><th><span class="en">View</span><span class="ta" lang="ta">பார்வைத் தூரம்</span></th><td>4 km</td><td>1 km</td><td><span class="en">Our own choice. Other boats must be able to see you.</span><span class="ta" lang="ta">மற்ற படகுகள் உங்களைப் பார்க்க வேண்டும்.</span></td></tr>
+      </tbody>
+    </table></div>
+    <p class="en">It also asks for care when the wind blows against the current, builds quickly or turns while you are out, or when the cyclone list cannot be read. If any hour of the trip has no forecast, it gives no answer.</p>
+    <p class="ta" lang="ta">காற்று நீரோட்டத்துக்கு எதிராக வீசினால், வேகமாக அதிகரித்தால், திசை மாறினால், அல்லது புயல் பட்டியல் கிடைக்காவிட்டால் “கவனம்” என்று சொல்லும். பயணத்தின் எந்த மணி நேரத்துக்கும் கணிப்பு இல்லையென்றால் பதில் தராது.</p>
+  </div>
+
+  <div class="notes en">
+    <h2>It believes the worst forecast</h2>
+    <p>Weather centres often disagree. In the kept forecasts for 2 November 2026, as Cyclone Murasu passed, one centre gave Chennai about 19 km/h of wind and another 37 for the same hour. Karai reads four wind forecasts and three wave forecasts, and uses the worst of them.</p>
+    <h2>What it cannot know</h2>
+    <p>It does not know your engine, your load, your crew, the surf at the river mouth or the rocks. A forecast can be wrong, and most of all near the shore. “You can go” means the forecast stays inside the limits above. It is not a promise. Listen to the official warning, and to the sea in front of you.</p>
+    <h2>For other websites</h2>
+    <p>Any open agentic website can ask Karai's agents. Add this address to an agent's tools:</p>
+    <p><code id="network-url"></code></p>
+    <p>Two checks are shared with every site: checking a trip, and finding good times. Read the <a href="agent-manifest.json">manifest</a> or the <a href="karai.network.json">agent network</a>.</p>
+  </div>
+
+  <div class="notes ta" lang="ta">
+    <h2>மோசமான கணிப்பையே நம்புகிறது</h2>
+    <p>வானிலை மையங்கள் பல நேரம் வேறுபடும். நான்கு காற்றுக் கணிப்புகளையும் மூன்று அலைக் கணிப்புகளையும் பார்த்து, அவற்றில் மிக மோசமானதையே எடுத்துக்கொள்கிறது.</p>
+    <h2>இதற்குத் தெரியாதவை</h2>
+    <p>உங்கள் இயந்திரம், சுமை, உடன் வருபவர்கள், முகத்துவார அலை, பாறைகள் எதுவும் இதற்குத் தெரியாது. கணிப்பு தவறலாம், கரை அருகில் இன்னும் அதிகமாக. “போகலாம்” என்றால் கணிப்பு மேலே உள்ள அளவுகளுக்குள் உள்ளது என்று மட்டுமே பொருள். அது உறுதிமொழி அல்ல. அதிகாரப்பூர்வ எச்சரிக்கையையும் உங்கள் முன் உள்ள கடலையும் கவனியுங்கள்.</p>
+  </div>
+
+  <details class="hourly"><summary><span class="en">This trip, hour by hour</span><span class="ta" lang="ta">இந்தப் பயணம், மணிக்கு மணி</span></summary>
+    <div class="scroll"><table>
+      <thead><tr><th>Time</th><th>Wind, km/h</th><th>Gusts, km/h</th><th>Waves, m</th><th>Highest wave, m</th><th>Wind from each centre, km/h</th><th>Answer</th></tr></thead>
+      <tbody id="hours"></tbody>
+    </table></div>
+  </details>
+</section>
+
+<footer>
+  <p>Forecasts: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), from ECMWF, NOAA, DWD and Météo-France. Storms: <a href="https://www.gdacs.org/">GDACS</a>. The boat was modelled in Blender. By Saikrishnan R.</p>
+</footer>
+
+<dialog id="share-dialog" aria-labelledby="share-heading">
+  <h2 id="share-heading" data-t="share">Make a shore link</h2>
+  <form id="share-form">
+    <p class="en">Someone on shore opens the link, sees your sea, and knows when to worry. It holds the trip and the name you type here. Karai keeps nothing.</p>
+    <p class="ta" lang="ta">கரையில் இருப்பவர் இதைத் திறந்து உங்கள் கடலைப் பார்க்கலாம். நீங்கள் எப்போது திரும்ப வேண்டும் என்பதும் தெரியும்.</p>
+    <label><span class="en">Name on the link (optional)</span><span class="ta" lang="ta">பெயர் (விருப்பம்)</span><input id="share-name" maxlength="40" autocomplete="off"></label>
+    <button type="submit" data-t="share">Make a shore link</button>
+  </form>
+  <div id="share-result" hidden>
+    <p id="share-text"></p>
+    <input id="share-link" readonly aria-label="Shore link">
+    <div class="actions"><button id="copy" type="button"><span class="en">Copy</span><span class="ta" lang="ta">நகலெடு</span></button><button id="send-link" type="button"><span class="en">Send</span><span class="ta" lang="ta">அனுப்பு</span></button><a id="whatsapp" class="button" target="_blank" rel="noopener">WhatsApp</a></div>
+  </div>
+  <button id="share-close" type="button" class="quiet" data-t="close">Close</button>
+</dialog>
+</body>
+</html>
