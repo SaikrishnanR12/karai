@@ -9,6 +9,11 @@ final class Say {
       case "boat": s = ta ? "படகு" : "the boat"; break;
       case "intro": s = ta ? "%s ஆபத்தில் இருந்தால், அல்லது நேரத்துக்குத் திரும்பாவிட்டால், சிவப்புத் திரை திறந்து முழு ஒலியில் சைரன் ஒலிக்கும். தொலைபேசி பூட்டியிருந்தாலும் Silent-இல் இருந்தாலும் ஒலிக்கும்." : "If %s is in danger, or is not back in time, this phone opens a red screen and sounds a siren at full volume. It does so even when it is locked or silent."; break;
       case "nolink": s = ta ? "கடலுக்குப் போகிறவர் அனுப்பிய குடும்ப இணைப்பைத் திறந்து, அங்கே “செயலியை இணை” என்பதை அழுத்துங்கள்." : "Open the family link that the person going to sea sent you, and press “Connect the app” there."; break;
+      case "maker": s = ta ? "இந்தத் தொலைபேசியில் இன்னும் ஒரு படி: அமைப்புகளில் Autostart, “Show on Lock screen”, “Open windows while running in the background” ஆகியவற்றை இயக்குங்கள். Battery-ஐ “No restrictions” ஆக மாற்றுங்கள். இவற்றின் பெயர்கள் சற்று மாறலாம்." : "This make of phone stops apps to save battery. In its settings for Karai Alarm, turn on Autostart, “Show on Lock screen” and “Open windows while running in the background”, and set Battery to “No restrictions”. The names may differ a little."; break;
+      case "makergo": s = ta ? "தொலைபேசி அமைப்புகளைத் திற" : "Open this phone's settings"; break;
+      case "how": s = ta ? "அல்லது: குடும்ப இணைப்பை நகலெடுத்து (Copy), இங்கே அழுத்துங்கள்." : "Or: copy the family link, come back here, and press this."; break;
+      case "paste": s = ta ? "நகலெடுத்த இணைப்பை ஒட்டு" : "Paste the link I copied"; break;
+      case "bad": s = ta ? "இணைப்பு கிடைக்கவில்லை. முழு இணைப்பையும் நகலெடுத்து மீண்டும் முயலுங்கள்." : "No family link was copied. Copy the whole link and try again."; break;
       case "on": s = ta ? "எச்சரிக்கை இயங்குகிறது" : "The alarm is on"; break;
       case "wait": s = ta ? "இணைப்பு இல்லை. மீண்டும் முயல்கிறது…" : "No connection. Trying again…"; break;
       case "linked": s = ta ? "இணைப்பு உள்ளது. கேட்டுக்கொண்டிருக்கிறது." : "Connected and listening."; break;

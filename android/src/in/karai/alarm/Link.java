@@ -36,6 +36,11 @@ final class Link {
       return new Link(k, cut(u.getQueryParameter("n")), cut(u.getQueryParameter("w")), r, s, "ta".equals(u.getQueryParameter("l")));
     } catch (Exception e) { return null; }
   }
+  /** The family's web link, copied from a message or the page's address. The relay is the live site's own. */
+  static String fromWeb(CharSequence text) {
+    java.util.regex.Matcher m = java.util.regex.Pattern.compile("(https://[^\\s#?]+/)family\\.html[^\\s#]*#(\\S+)").matcher(text == null ? "" : text); if (!m.find()) return null;
+    String made = "karai://family?" + m.group(2) + "&r=" + Uri.encode("https://karai-alarm.karai-ai.workers.dev") + "&s=" + Uri.encode(m.group(1)); return read(made) == null ? null : made;
+  }
   static Link saved(Context c) { String text = store(c).getString("link", null); return text == null ? null : read(text); }
 
   /** Only https. The emulator's own computer is the one exception, for tests. */

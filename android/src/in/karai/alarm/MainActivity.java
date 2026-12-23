@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
 
   private void draw() {
     Ui ui = new Ui(this, 0xff0a2240); Link link = Link.saved(this); int white = 0xffffffff, soft = 0xffa9c1dc, navy = 0xff061730, lift = 0xff12335c; ui.text("கரை Karai", 17, true, soft, 0);
-    if (link == null) { boolean ta = "ta".equals(java.util.Locale.getDefault().getLanguage()); ui.text("Karai Alarm", 34, true, white, 18); ui.text(Say.get(ta, "nolink"), 19, false, white, 12); return; }
+    if (link == null) { boolean ta = "ta".equals(java.util.Locale.getDefault().getLanguage()); ui.text("Karai Alarm", 34, true, white, 18); ui.text(Say.get(ta, "nolink"), 19, false, white, 12); ui.text(Say.get(ta, "how"), 19, false, white, 22); ui.button(Say.get(ta, "paste"), 22, white, navy, 10, () -> paste(ta)); return; }
     boolean ta = link.tamil, on = Link.store(this).getBoolean("on", false); String name = link.from.isEmpty() ? Say.get(ta, "boat") : link.from; long due = Link.store(this).getLong("due", 0);
     ui.text(on ? Say.get(ta, "on") : Say.get(ta, "title", name), 34, true, white, 18);
     if (on) ui.text("●  " + Say.get(ta, AlarmService.connected ? "linked" : "wait"), 18, false, AlarmService.connected ? 0xff7cc0ff : 0xffffc21f, 8); if (on && due > System.currentTimeMillis()) ui.text(Say.get(ta, "watch", AlarmService.clock(due)), 19, true, 0xffffc21f, 8);
@@ -43,8 +43,15 @@ public class MainActivity extends Activity {
     if (!full) ui.button(Say.get(ta, "p_full"), 18, white, navy, 8, () -> settings("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT", self));
     if (!over) ui.button(Say.get(ta, "p_over"), 18, white, navy, 8, () -> settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, self));
     if (!batt) ui.button(Say.get(ta, "p_batt"), 18, white, navy, 8, () -> settings(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, self));
+    // Nothing tells an app whether these makers' own switches are on, so the note stays.
+    if (Build.MANUFACTURER.toLowerCase(java.util.Locale.ROOT).matches("xiaomi|redmi|poco|oppo|realme|vivo|iqoo|oneplus|huawei|honor|tecno|infinix|itel")) { ui.text(Say.get(ta, "maker"), 17, false, 0xffffc21f, 22); ui.button(Say.get(ta, "makergo"), 18, white, navy, 8, () -> settings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, self)); }
     ui.button(Say.get(ta, "try"), 18, lift, white, 22, () -> startForegroundService(new Intent(this, AlarmService.class).setAction("try")));
+    ui.button(Say.get(ta, "paste"), 16, 0xff0a2240, soft, 10, () -> paste(ta));
     ui.button(Say.get(ta, "stopall"), 16, 0xff0a2240, soft, 10, () -> { Link.store(this).edit().putBoolean("on", false).apply(); stopService(new Intent(this, AlarmService.class)); draw(); });
+  }
+  private void paste(boolean ta) {
+    ClipData c = getSystemService(ClipboardManager.class).getPrimaryClip(); String link = c == null || c.getItemCount() == 0 ? null : Link.fromWeb(c.getItemAt(0).coerceToText(this));
+    if (link == null) new AlertDialog.Builder(this).setMessage(Say.get(ta, "bad")).setPositiveButton("OK", null).show(); else keep(link, Link.store(this));
   }
   private void settings(String action, Uri data) { try { startActivity(new Intent(action, data)); } catch (ActivityNotFoundException e) { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, data)); } }
   @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) { draw(); }
