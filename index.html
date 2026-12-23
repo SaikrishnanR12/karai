@@ -26,6 +26,7 @@
     <header>
       <h1><a href="./"><span lang="ta">கரை</span> Karai</a></h1>
       <button id="language" type="button" class="quiet" lang="ta">தமிழ்</button>
+      <button type="button" class="sos-open" aria-haspopup="dialog">SOS</button>
     </header>
 
     <div id="shore" class="shore" role="status">
@@ -62,6 +63,7 @@
     <ul id="reasons" class="reasons"></ul>
     <figure id="figure" hidden><svg viewBox="0 0 340 118" aria-hidden="true"></svg><figcaption data-t="scale"></figcaption></figure>
     <p class="official"><a href="https://rsmcnewdelhi.imd.gov.in/fishermen-warning.php" target="_blank" rel="noopener" data-t="official">Always check the official warning before you leave</a></p>
+    <button id="sos-setup" type="button" class="quiet">Add family numbers for SOS</button>
   </section>
 
   <form id="ask-form" class="ask">
@@ -70,7 +72,7 @@
     <button id="listen" type="button" data-t="listen">Speak</button>
     <button type="submit" data-t="send">Ask</button>
   </form>
-  <button id="agents-open" type="button" class="talk" aria-expanded="false" aria-controls="assistant" data-t="agents">Talk to the agents</button>
+  <button id="agents-open" type="button" class="talk" aria-expanded="false" aria-controls="assistant" data-t="agents">Ask Karai</button>
 
   <div class="caption">
     <strong id="look-time"></strong>
@@ -83,25 +85,22 @@
   <div id="timeline" class="timeline"></div>
 
   <section id="assistant" class="assistant" aria-labelledby="assistant-heading" inert>
-    <header><h2 id="assistant-heading" data-t="agents">Talk to the agents</h2><button id="agents-close" type="button" class="quiet" data-t="close">Close</button></header>
-    <p class="en">A guide, a forecaster and a safety watch. They work this page for you, in Tamil or English.</p>
-    <p class="ta" lang="ta">வழிகாட்டி, வானிலையாளர், பாதுகாப்புக் காவலர். தமிழிலோ ஆங்கிலத்திலோ கேளுங்கள்.</p>
-    <p id="assistant-status" role="status">Connecting the agents… If this message stays, they could not load. You can still use the page directly.</p>
+    <header><h2 id="assistant-heading" data-t="agents">Ask Karai</h2><button type="button" class="sos-open" aria-haspopup="dialog">SOS</button><button id="agents-close" type="button" class="quiet" data-t="close">Close</button></header>
+    <p id="assistant-status" role="status">Opening the chat… If this message stays, it could not load. You can still use the page directly.</p>
     <div id="agent-app">
       <div data-ns-slot="header"></div>
       <div data-ns-slot="chat"></div>
-      <div data-ns-slot="settings"></div>
+      <div id="chips" class="chips"></div>
+      <details id="who-answers" class="who">
+        <summary><span class="en">Change who answers (AI model settings)</span><span class="ta" lang="ta">யார் பதில் சொல்வது (AI அமைப்புகள்)</span></summary>
+        <label><input type="radio" name="helper" value="own" checked><span><b><span class="en">Karai's own helper</span><span class="ta" lang="ta">கரையின் சொந்த உதவியாளர்</span></b> <span class="en">Free, nothing to set up. Checks trips, finds times, opens SOS.</span><span class="ta" lang="ta">இலவசம். எதுவும் அமைக்க வேண்டாம்.</span></span></label>
+        <label><input type="radio" name="helper" value="agents"><span><b><span class="en">Three AI agents</span><span class="ta" lang="ta">மூன்று AI உதவியாளர்கள்</span></b> <span class="en">A guide, a forecaster and a safety watch, for freer conversation. You need an AI account.</span><span class="ta" lang="ta">இயல்பாகப் பேசலாம். AI கணக்கு தேவை.</span></span></label>
+        <div data-ns-slot="settings"></div>
+        <p class="en">With AI agents, your messages and this trip go to the AI company you choose. Agents can make mistakes. They cannot change the answer, or see your family's numbers.</p>
+        <p class="ta" lang="ta">AI உதவியாளர்களைத் தேர்ந்தெடுத்தால், உங்கள் செய்திகள் நீங்கள் தேர்ந்தெடுக்கும் AI நிறுவனத்துக்குச் செல்லும். அவை தவறு செய்யலாம். குடும்ப எண்களை அவற்றால் பார்க்க முடியாது.</p>
+      </details>
       <div data-ns-slot="agents"></div>
     </div>
-    <details class="try"><summary>Things to ask</summary>
-      <ul>
-        <li>Can I go out from Chennai at 4 tomorrow morning and be back by 11?</li>
-        <li lang="ta">நாளை ராமேஸ்வரத்தில் இருந்து 6 மணி நேரம் போக நல்ல நேரம் எது?</li>
-        <li>What is the strongest reason not to go?</li>
-        <li>What would you have said during the November cyclone?</li>
-      </ul>
-    </details>
-    <p class="assistant-note">Your messages and this trip go to the AI provider you choose. Agents can make mistakes. The answer on the page comes from fixed rules, not from AI.</p>
   </section>
 </main>
 
@@ -154,6 +153,8 @@
 <footer>
   <p>Forecasts: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), from ECMWF, NOAA, DWD and Météo-France. Storms: <a href="https://www.gdacs.org/">GDACS</a>. The boat was modelled in Blender. By Saikrishnan R.</p>
 </footer>
+
+<dialog id="sos-dialog" class="sos" aria-labelledby="sos-heading"></dialog>
 
 <dialog id="share-dialog" aria-labelledby="share-heading">
   <h2 id="share-heading" data-t="share">Make a shore link</h2>

@@ -21,13 +21,14 @@ It is an [open agentic website](https://github.com/cognizant-ai-labs/agentic-web
 - **Finds a better time**, and says when to start for home if the sea gets worse during the trip.
 - **Keeps someone on shore informed.** A shore link shows when the boat is due, whether the forecast got worse, and whom to call if it is late. The trip sits after the `#`, so it is not sent to this site's server.
 - **Replays a real cyclone.** See what the forecasts said as Cyclone Murasu passed Chennai in November 2026.
-- **Works without AI.** Every button, the question box and the voice work with no key.
+- **Opens SOS.** One red button gives the Coast Guard's number (1554), police, fire and ambulance (112), and a message to the family with the phone's position. It works with no internet once the page has been opened before.
+- **Answers with nothing to set up.** Karai's own helper answers in the chat with no AI, no account and no cost. People with an AI account can hand the chat to the three agents.
 
 ## The agents
 
 | Agent | Job | Can change |
 | --- | --- | --- |
-| `karai_guide` | Talks to the person and works the page | The trip on the page. Changes to it can be undone |
+| `karai_guide` | Talks to the person and works the page. Opens SOS at once if someone may be in danger | The trip on the page. Changes to it can be undone |
 | `sea_forecaster` | Finds better times and compares trips | Nothing |
 | `safety_watch` | Checks the trip again without being told the guide's answer | Nothing |
 
@@ -56,6 +57,8 @@ Any site can use two read-only checks, `check_trip` and `find_good_times`. A fis
 
 It also says *Take care* when the wind blows against the current, builds quickly or turns, and when the cyclone list cannot be read. If any hour of the trip has no forecast, there is no answer. An answer also expires once the leaving time has passed.
 
+**SOS does not call or send by itself.** No web page can. It opens the phone's own dialler and messages, already filled in, and the person presses call or send. That needs a phone signal, so the page also names VHF channel 16, the distress transmitter and flares. It has not been tried in a real emergency or with the Coast Guard.
+
 **Limits.** Karai is not an official warning. It does not know the engine, the load, the crew, or the surf at the river mouth, and forecasts are least reliable close to the shore. No fishing community has tested it yet, and a native speaker should review the Tamil before anyone depends on it.
 
 ## Run and test it
@@ -79,13 +82,14 @@ node ../agentic-web/skills/agentify-website/scripts/build_network.mjs karai.hoco
 | --- | --- |
 | `js/checks.js` | The rules. No page, network or AI |
 | `js/forecast.js` | Reads the forecasts and keeps the worst of each hour |
-| `js/ask.js` | Reads a question without AI |
+| `js/ask.js`, `js/helper.js` | Read a question and answer it without AI |
+| `js/sos.js`, `sw.js` | SOS, and the copy of the page kept on the phone for use offline |
 | `js/trip.js` | The trip. Buttons, voice and agents all go through it |
 | `js/sea/` | The 3D sea, sky and boat |
 
 ## Privacy
 
-There are no accounts and no tracking. Checking a trip sends a position to Open-Meteo, and the list of cyclones comes from GDACS. If you use the agents, your messages and the trip go to the AI provider you choose, and your key stays in your browser. Voice uses your browser's own speech service, which may send the sound to its maker.
+There are no accounts and no tracking. Family numbers for SOS stay on the phone. The agents and other websites have no way to read them, and the position goes only into the message the person sends. Checking a trip sends a position to Open-Meteo, and the list of cyclones comes from GDACS. If you use the agents, your messages and the trip go to the AI provider you choose, and your key stays in your browser. Voice uses your browser's own speech service, which may send the sound to its maker.
 
 ## Credits
 

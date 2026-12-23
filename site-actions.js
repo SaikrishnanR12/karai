@@ -71,6 +71,13 @@ class SiteActions {
       execute: async (args) => { await App.page.ready; return App.page.makeShoreLink(args); },
     });
     actions.register({
+      name: "open_sos",
+      description: "Open the page's SOS sheet, with the Coast Guard's number, a message for the family and the phone's position. Call it at once when anyone may be in danger at sea, before any other tool. It calls nobody and sends nothing: the visitor does that. It never returns the family's numbers or the position.",
+      effect: "write",
+      inputSchema: empty,
+      execute: () => App.page.openSos(),
+    });
+    actions.register({
       name: "set_language",
       description: "Show the page in Tamil or English. Call it when the visitor writes in the other language or asks for it.",
       effect: "write",

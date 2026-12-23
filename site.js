@@ -2,6 +2,7 @@
 //   <script type="module" src="site.js"></script>
 // The page needs the mount markup from assistant-section.html.
 import { App } from "./js/app.js";
+import { Helper } from "./js/helper.js";
 
 /**
  * Boots the browser runtime in the page's assistant section.
@@ -11,11 +12,6 @@ import { App } from "./js/app.js";
  * confirmation dialog, written for the visitor.
  */
 export class AssistantMount {
-  /**
-   * The first chat message once the visitor has a key: what the assistant can do here.
-   */
-  static GREETING = "எப்போது, எங்கிருந்து கடலுக்குப் போகிறீர்கள்? Tell me when and where you want to go out, in Tamil or English. I will check the sea for your boat.";
-
   /**
    * The confirmation dialog's words for each irreversible action. This site has none: every
    * change to the page can be undone, and the visitor sends a shore link themselves.
@@ -42,17 +38,13 @@ export class AssistantMount {
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
-      const needsKey = AssistantMount.needsKey(booted.engine);
-      status.textContent = needsKey
-        ? "The agents need your AI provider key. Add it in the settings below. The page itself works without one."
-        : "The agents are connected to this page.";
-      if (!needsKey) {
-        AssistantMount.greet();
-      }
+      // With no key, Karai's own helper answers, so nobody has to set anything up first.
+      App.page.helper = new Helper(App.page, AssistantMount.needsKey(booted.engine));
+      status.hidden = true;
       return booted.engine;
     } catch (error) {
       // The page must keep working without the assistant.
-      status.textContent = "The agents could not load. You can still use the page directly.";
+      status.textContent = "The chat could not load. You can still use the page directly.";
       console.error("Assistant startup failed", error);
       return null;
     }
@@ -69,17 +61,6 @@ export class AssistantMount {
     return !engine.mockLLM
       && !engine.publisherFundedLLM
       && (!engine.byokKey || engine.byokKey === "demo");
-  }
-
-  /**
-   * Replace the runtime's general first chat message with GREETING. "New chat" keeps the
-   * first message, so the greeting stays for the whole visit.
-   */
-  static greet() {
-    const first = document.querySelector("#ns-msgs .ns-msg.bot");
-    if (first) {
-      first.textContent = AssistantMount.GREETING;
-    }
   }
 
   /**
@@ -288,4 +269,6 @@ export class AssistantMount {
 if (typeof window !== "undefined") {
   await AssistantMount.start();
   App.page?.startSea();
+  // Saving a key reloads the page. Open the chat again if it was open.
+  if (sessionStorage.getItem("karai-panel")) App.page?.agents(true);
 }

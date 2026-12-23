@@ -81,6 +81,7 @@
       "show_sea",
       "replay_cyclone",
       "make_shore_link",
+      "open_sos",
       "set_language",
       "check_trip",
       "find_good_times"

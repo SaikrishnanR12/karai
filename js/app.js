@@ -8,6 +8,8 @@ import { Timeline } from "./timeline.js";
 import { SeaView } from "./sea-view.js";
 import { readQuestion } from "./ask.js";
 import { canListen, hush, listen, speak } from "./voice.js";
+import { Sos, sosWords } from "./sos.js";
+import { inDanger } from "./helper.js";
 
 const $ = (id) => document.getElementById(id);
 const put = (id, text) => { const node = $(id); if (node && node.textContent !== text) node.textContent = text; };
@@ -29,6 +31,7 @@ export class App {
     const shore = this.trip.openShore(location.hash);
     document.body.classList.toggle("is-shore", shore);
     this.timeline = new Timeline($("timeline"), { look: (t) => { this.stop(); this.trip.lookAt(t); }, trip: (t) => this.preview(t), done: () => this.commit() });
+    this.sos = new Sos($("sos-dialog"), this, { read: (k) => this.saved(k), write: (k, v) => this.save(k, v) });
     this.fields(); this.buttons(); this.render();
     put("network-url", new URL("karai", location.href.split("#")[0].replace(/[^/]*$/, "")).href);
     this.view = new SeaView($("sea"));
@@ -50,7 +53,7 @@ export class App {
   }
 
   saved(key) { try { return localStorage.getItem(`karai-${key}`); } catch { return null; } }
-  save(key, value) { try { localStorage.setItem(`karai-${key}`, value); } catch { /* Private windows may refuse. The page still works. */ } }
+  save(key, value) { try { localStorage.setItem(`karai-${key}`, value); return true; } catch { return false; /* Private windows may refuse. The page still works. */ } }
 
   // ---- What people can press ----
 
@@ -78,12 +81,15 @@ export class App {
     $("listen").addEventListener("click", () => this.hear());
     $("agents-open").addEventListener("click", () => this.agents(true));
     $("agents-close").addEventListener("click", () => this.agents(false));
+    for (const b of document.querySelectorAll(".sos-open")) b.addEventListener("click", () => this.openSos());
+    $("sos-setup").addEventListener("click", () => this.sos.open({ setup: true }));
     $("own-trip").addEventListener("click", () => { location.hash = ""; location.reload(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("agents-open") && !document.querySelector("dialog[open]")) this.agents(false); });
   }
 
   agents(open) {
     document.body.classList.toggle("agents-open", open); $("assistant").inert = !open; $("agents-open").setAttribute("aria-expanded", String(open));
+    try { sessionStorage.setItem("karai-panel", open ? "open" : ""); } catch { /* It only reopens the panel after a key is saved. */ }
     this.view?.makeRoom(open && innerWidth > 760 ? $("assistant").offsetWidth / 2 / Math.max($("sea").clientWidth, 1) : 0);
     (open ? document.querySelector("#ns-input") || $("agents-close") : $("agents-open")).focus({ preventScroll: true });
   }
@@ -98,14 +104,19 @@ export class App {
   preview(times) { this.stop(); this.draft = { ...times }; this.timeline.place({ ...this.trip.full(), ...times }, this.trip.look); }
   commit() { if (this.draft) { const d = this.draft; this.draft = null; this.change({ leave: d.leave, back: d.back }); } }
 
-  /** Answer a typed or spoken question without any AI. */
-  async ask(text) {
-    if (!text.trim()) return $("question").focus();
+  /** Open the SOS sheet. It calls and sends nothing: the person does that on their phone. */
+  openSos() { this.stop(); hush(); this.sos.open(); return { ok: true, opened_on_page: true, called: false, sent: false, tell_the_visitor: this.trip.place.country === "IN" ? "Call the Coast Guard on 1554 now. The SOS sheet is open on the page. Nobody has been told yet: you must press call and send." : "Call 112 or the local emergency number now. The SOS sheet is open on the page. Nobody has been told yet: you must press call and send." }; }
+
+  setPeople(people) { if (people > 0 && people <= 60) { this.sos.me.people = people; this.save("sos", JSON.stringify(this.sos.me)); } }
+
+  /** Read a question without any AI and do what it asks. Says what kind of question it was. */
+  async understand(text) {
     if (/[\u0B80-\u0BFF]/.test(text) && this.words.language !== "ta") this.setLanguage("ta");
+    if (inDanger(text)) { this.openSos(); return { kind: "sos" }; }
     const q = readQuestion(text), t = this.trip, changes = {};
-    if (q.wants === "storm") return this.replay(true);
+    if (q.wants === "storm") { await this.replay(true); return { kind: "storm" }; }
+    if (!Object.keys(q).length) return { kind: /\bwhy\b|reason|ஏன்|காரண|\byen\b/i.test(text) ? "why" : /\b(can|should|may) (i|we) go\b|போகலாமா|pogalama/i.test(text) ? "trip" : "lost" };
     if (t.storm) await this.replay(false);
-    if (!Object.keys(q).length) return this.say(this.words.t.heard_nothing);
     if (q.place) changes.place = q.place;
     if (q.length) changes.boat_length = q.length;
     if (q.distance) changes.distance = q.distance;
@@ -119,8 +130,17 @@ export class App {
       if (q.back !== undefined) changes.back = leave + (q.back - minutes) * 60;
     }
     if (q.hours && changes.back === undefined && q.hours <= 48) changes.back = (changes.leave ?? t.plan.leave) + q.hours * 3600;
-    if (Object.keys(changes).length) { const answer = await this.change(changes); if (!answer.ok) return; }
-    if (q.wants === "times") this.showTimes();
+    if (Object.keys(changes).length) { const answer = await this.change(changes); if (!answer.ok) return { kind: "refused", answer }; }
+    return { kind: q.wants === "times" ? "times" : "trip" };
+  }
+
+  /** The question box over the sea. The page itself shows the answer. */
+  async ask(text) {
+    if (!text.trim()) return $("question").focus();
+    const { kind } = await this.understand(text);
+    if (kind === "lost") return this.say(this.words.t.heard_nothing);
+    if (kind === "sos" || kind === "storm" || kind === "refused") return;
+    if (kind === "times") this.showTimes();
     this.readOut({ quiet: !this.spoke }); this.spoke = false;
   }
 
@@ -242,6 +262,8 @@ export class App {
     const t = this.words.t;
     for (const node of document.querySelectorAll("[data-t]")) if (node.textContent !== t[node.dataset.t]) node.textContent = t[node.dataset.t];
     for (const node of document.querySelectorAll("[data-label]")) node.setAttribute("aria-label", t[node.dataset.label]);
+    put("sos-setup", sosWords[this.words.language][this.sos?.me.family.length ? "change" : "setup"]);
+    this.helper?.show();
     put("language", t.other); $("language").lang = this.words.language === "en" ? "ta" : "en";
     if (!this.hearing) $("question").placeholder = t.ask_hint;
     put("play", this.playing ? t.pause : t.play); put("read-out", this.speaking ? t.stop : t.read_out); put("storm", this.trip.storm ? t.today_sea : t.storm_button);
@@ -321,4 +343,6 @@ export class App {
 if (typeof document !== "undefined") {
   App.page = new App();
   App.page.start();
+  // Keep the page on the phone, so SOS opens with no internet.
+  if ("serviceWorker" in navigator && window.isSecureContext) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch((error) => console.warn("The page could not be kept for use offline", error)));
 }

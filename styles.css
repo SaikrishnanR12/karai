@@ -152,6 +152,29 @@ dialog h2 { font-size: 1.4rem; line-height: 1.2; } dialog p { margin: .6rem 0; }
 dialog label { display: block; margin: .8rem 0; } dialog input { width: 100%; margin-top: .25rem; }
 dialog > .quiet { margin-top: .9rem; }
 
+/* ---- SOS ---- */
+.sos-open { background: var(--stay); color: #fff; border: 0; font-weight: 800; font-size: 1.1rem; letter-spacing: .04em; padding: .42rem 1rem .34rem; }
+.sos-open:hover { background: #c93521; }
+.card > header { gap: .6rem; position: sticky; top: -.8rem; z-index: 3; background: var(--navy); margin: 0 -1.25rem; padding: .3rem 1.25rem; }
+.card > header h1 { margin-right: auto; }
+#sos-setup { padding-left: 0; margin-top: .4rem; }
+.assistant .sos-open { margin-left: auto; display: none; }
+.sos { border-top: 8px solid var(--stay); max-height: calc(100svh - 2rem); overflow-y: auto; width: min(520px, calc(100vw - 2rem)); }
+.sos header { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.sos h2 { font-size: 1.9rem; font-weight: 800; }
+.sos-acts { display: grid; gap: .55rem; margin: .8rem 0; }
+.sos-act { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1rem; width: 100%; text-align: left; text-decoration: none; padding: .85rem 1rem .72rem; border-radius: 4px; background: var(--lift); border: 2px solid var(--edge); color: var(--ink); }
+.sos-act strong { font-size: 1.28rem; line-height: 1.2; } .sos-act span { font-weight: 500; }
+.sos-act[href^="tel"] span { font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
+.sos-act:first-child { background: var(--stay); border-color: var(--stay); color: #fff; }
+.sos-place { background: var(--deep); padding: .7rem .9rem .6rem; border-radius: 4px; }
+.sos-place strong { display: block; font-size: 1.32rem; font-variant-numeric: tabular-nums; } .sos-place span { color: var(--soft); }
+.sos-signal { border-left: 5px solid var(--care); padding-left: .8rem; }
+.sos-small { color: var(--soft); font-size: .93rem; } .sos-facts { background: var(--deep); padding: .7rem .9rem; border-radius: 4px; }
+.sos-person { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; } .sos-person b { flex: 1 1 8rem; }
+.sos-row { display: grid; grid-template-columns: 1fr 1.3fr; gap: .6rem; } .sos-row label { margin: .3rem 0; }
+.sos-save { background: var(--white); color: var(--on); margin-right: .5rem; } .sos-save:hover { background: #d9e9fb; }
+
 /* ---- A shore link, opened by someone waiting ---- */
 .shore { display: none; }
 .is-shore .shore { display: block; margin: .8rem -1.25rem 0; padding: .9rem 1.25rem; background: var(--white); color: var(--on); }
@@ -176,6 +199,12 @@ dialog > .quiet { margin-top: .9rem; }
   .caption strong { font-size: 1.05rem; }
   .storm-note, .no-sea-note { position: static; margin: 0; border-radius: 0; font-size: .95rem; padding-inline: 1.25rem; }
   .timeline { height: 150px; }
+  .card > header { position: static; padding-block: 0; }
+  .card .sos-open { position: fixed; right: .8rem; bottom: .8rem; z-index: 5; font-size: 1.35rem; padding: .8rem 1.3rem .7rem; box-shadow: 0 0 0 3px var(--deep); }
+  .agents-open .card .sos-open { display: none; } .assistant .sos-open { display: inline-block; }
+  footer { padding-bottom: 6rem; }
+  .sos { width: 100vw; max-width: none; max-height: none; height: 100dvh; margin: 0; border-radius: 0; }
+  #agent-app.ns-composed-app [data-ns-slot="chat"] { height: clamp(280px, calc(100svh - 15.5rem), 620px); }
   .assistant { position: fixed; inset: 0; width: 100%; border-left: 0; border-top: 5px solid var(--white); }
   .answer h2 { font-size: 3.1rem; }
   .more { grid-template-columns: minmax(0, 1fr); padding-top: 2.5rem; }
@@ -206,7 +235,25 @@ dialog > .quiet { margin-top: .9rem; }
 
 /* Set the height once the runtime has mounted the chat, so a failed load leaves no
    empty box. */
-#agent-app.ns-composed-app [data-ns-slot="chat"] { height: min(460px, 62svh); }
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: clamp(300px, calc(100svh - 172px - 15rem), 620px); }
+/* The runtime asks for at least 480px. In a shorter box that spilled over what comes below it. */
+#agent-app.ns-composed-app [data-ns-slot="chat"] > .ns-chat { min-height: 0; border-width: 0 0 1px; border-radius: 4px 4px 0 0; }
+#agent-app .ns-inputbar { flex-wrap: nowrap; }
+#agent-app .ns-inputbar input { flex: 1 1 0; font-size: 1rem; padding: .6rem .7rem; }
+#agent-app .ns-msg { font-size: 1rem; max-width: 94%; }
+#agent-app #ns-newchat { padding-inline: .5rem; white-space: nowrap; }
+/* Karai's own helper needs none of the runtime's AI controls. */
+#agent-app.own-helper [data-ns-slot="header"], #agent-app.own-helper [data-ns-slot="agents"], #agent-app.own-helper #ns-newchat, #agent-app.own-helper .ns-chat > details { display: none; }
+#who-answers [data-ns-slot="settings"] { margin-top: .6rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; padding: 0 .7rem; }
+#agent-app .chips button { background: #e4eef8; color: var(--on); border-color: #bcd0e4; font-size: .95rem; padding: .4rem .7rem .34rem; }
+#agent-app .chips button:hover { background: #d3e3f4; }
+.who { border-top: 1px solid var(--ns-border); padding: .6rem .8rem .8rem; font-size: .95rem; }
+.who > summary { font-weight: 500; color: var(--ns-muted); }
+.who > label { display: flex; gap: .6rem; align-items: baseline; margin-top: .7rem; line-height: 1.35; }
+.who > label b { display: block; }
+#agent-app .who input[type="radio"] { min-height: 0; flex: none; }
+.who > p { margin-top: .7rem; color: var(--ns-muted); font-size: .9rem; }
 /* The runtime gives the chat no background of its own. Keep --ns-msgbg different from
    --ns-bg, or bot replies lose their bubble. */
 #agent-app .ns-chat { background: var(--ns-bg); }

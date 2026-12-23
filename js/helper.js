@@ -1,0 +1,108 @@
+/**
+ * Karai's own helper: answers in the chat with no AI, no account and no cost, so a fisher can ask at once.
+ * It understands trips, better times, reasons and danger. For anything else it says what it can do.
+ * People who have an AI account can hand the chat to the agents instead.
+ */
+const DANGER = /\bsos\b|\bmay ?day\b|sinking|capsiz|overturned|man overboard|drowning|\brescue\b|\bsave (me|us)\b|(engine|motor)( has| is)? (stopped|failed|dead|died|broken)|taking (on|in) water|^\s*help( me| us)?\s*$|மூழ்கு|மூழ்கி|கவிழ்ந்த|காப்பாற்று|இன்ஜின் நின்று|இயந்திரம் நின்று|^\s*உதவி\s*$|kaapaath?u|kappathu/i;
+export const inDanger = (text) => DANGER.test(String(text || "").replace(/[!?.,]/g, " "));
+
+/** "4 people with me" is five on board. "We are 4" and "4 பேர்" are four. */
+export function countPeople(text) {
+  const s = String(text || "").toLowerCase(), m = /(\d{1,2})\s*(?:other\s+)?(?:people|persons?|men|crew|members|friends|fishermen|fishers|பேர்|ஆட்கள்|நபர்|per\b|paer\b)/.exec(s);
+  if (!m || !+m[1]) return null;
+  return +m[1] + (/with me|along with|besides me|plus me|\bfriends\b|என்னுடன்|என்னோடு|ennoda|ennudan/.test(s) || new RegExp(`\\bwith\\s+${m[1]}\\b`).test(s) ? 1 : 0);
+}
+
+const SAY = {
+  en: {
+    hello: "Tell me when and where you want to go out. I will check the sea for your boat.", hint: "Type or tap a question…", send: "Send",
+    chips: ["Can I go tomorrow at 4 am?", "When is a better time?", "Why?"],
+    sos: "Press “Call the Coast Guard” now. Nothing is sent until you call or press send.",
+    storm: "The page now shows Cyclone Murasu, with the forecasts kept from November 2026. It is not today's sea.",
+    lost: "I can check a trip, find a better time, or open SOS. Try: Can I go from Chennai at 4 tomorrow morning and be back by 11?",
+    better: "Better times:", none: "No time in the next days passes every check.", to: "to", official: "Always check the official warning before you leave.",
+    people: (n) => `For ${n} people: this check does not know your load. Carry a life jacket for each person, and no more people than the boat is allowed.`,
+  },
+  ta: {
+    hello: "எப்போது, எங்கிருந்து கடலுக்குப் போகிறீர்கள்? உங்கள் படகுக்குக் கடலைப் பார்த்துச் சொல்கிறேன்.", hint: "உங்கள் கேள்வி…", send: "அனுப்பு",
+    chips: ["நாளை காலை 4 மணிக்குப் போகலாமா?", "நல்ல நேரம் எப்போது?", "ஏன்?"],
+    sos: "இப்போதே “கடலோரக் காவல்படையை அழை” பொத்தானை அழுத்துங்கள். நீங்கள் அழைக்கும் வரை அல்லது அனுப்பும் வரை யாருக்கும் தெரியாது.",
+    storm: "இப்போது பக்கம் முராசு புயலைக் காட்டுகிறது. இது 2026 நவம்பரின் கணிப்பு. இன்றைய கடல் அல்ல.",
+    lost: "பயணத்தைச் சரிபார்க்க, நல்ல நேரம் தேட, SOS திறக்க என்னால் முடியும். இப்படிக் கேளுங்கள்: நாளை காலை 4 மணிக்குப் போய் 11 மணிக்குத் திரும்பலாமா?",
+    better: "நல்ல நேரங்கள்:", none: "அடுத்த சில நாட்களில் எல்லா அளவுக்கும் பொருந்தும் நேரம் இல்லை.", to: "முதல்", official: "புறப்படும் முன் அதிகாரப்பூர்வ எச்சரிக்கையைப் பாருங்கள்.",
+    people: (n) => `${n} பேர்: உங்கள் சுமை இதற்குத் தெரியாது. ஒவ்வொருவருக்கும் உயிர்காப்பு உடை எடுத்துச் செல்லுங்கள். படகுக்கு அனுமதித்த எண்ணிக்கைக்கு மேல் ஏற்ற வேண்டாம்.`,
+  },
+};
+export const helperWords = SAY;
+
+/** What the helper says after the page has done what was asked. `done` comes from the page's understand(). */
+export function reply(done, { words, trip, people }) {
+  const t = SAY[words.language], w = words, lines = [];
+  if (done.kind === "sos" || done.kind === "storm" || done.kind === "lost") return t[done.kind];
+  if (done.kind === "refused") return w.refusal(done.answer);
+  const times = () => {
+    const r = trip.times();
+    if (r.ok === false) return [w.refusal(r)];
+    return r.times.length ? [t.better, ...r.times.map((x) => `• ${w.day(x.leave, trip.now())}, ${w.hour(x.leave)}: ${w.t[x.answer]}. ${w.sea(x.wind, x.wave)}`)] : [t.none];
+  };
+  if (done.kind === "times") return [...times(), "", t.official].join("\n");
+  const { result, plan, place } = trip;
+  if (!result?.ok) return w.refusal(result || trip.problem) || w.t.loading;
+  lines.push(`${w.t[result.answer]}.`, `${w.language === "ta" ? place.tamil || place.name : place.name}, ${w.day(plan.leave, trip.now())} ${w.hour(plan.leave)} – ${w.hour(plan.back)}`, "");
+  const wary = result.checks.filter((c) => c.level !== "go");
+  for (const c of (done.kind === "why" ? result.checks : (wary.length ? wary : result.checks).slice(0, 2))) lines.push(`• ${w.check(c, plan).join(". ")}`);
+  if (done.kind === "why") for (const note of w.notes(result, plan)) lines.push(`• ${note}`);
+  if (people) lines.push(`• ${t.people(people)}`);
+  if (result.answer === "stay" && !trip.storm) lines.push("", ...times());
+  lines.push("", t.official);
+  return lines.join("\n");
+}
+
+/** Puts the helper into the chat that Cognizant's runtime draws. */
+export class Helper {
+  constructor(page, needsKey) {
+    this.page = page; this.needsKey = needsKey;
+    this.root = document.querySelector("#agent-app"); this.input = document.querySelector("#ns-input"); this.button = document.querySelector("#ns-send"); this.list = document.querySelector("#ns-msgs");
+    if (!this.input || !this.button || !this.list) return;
+    const mine = (event) => { if (!this.own) return; event.preventDefault(); event.stopImmediatePropagation(); this.answer(this.input.value); };
+    // Capture on the parent, so this runs before the runtime's own listeners.
+    this.root.addEventListener("click", (e) => { if (e.target === this.button) mine(e); }, true);
+    this.root.addEventListener("keydown", (e) => { if (e.target === this.input && e.key === "Enter" && !e.isComposing) mine(e); }, true);
+    for (const choice of document.querySelectorAll('[name="helper"]')) choice.addEventListener("change", () => { page.save("helper", choice.value); this.show(); const box = document.querySelector("#who-answers .ns-settings"); if (box) box.open = this.needsKey && choice.value === "agents"; });
+    // The runtime opens the settings when there is no key. Nobody needs them here.
+    if (this.own) for (const box of document.querySelectorAll("#who-answers, #who-answers .ns-settings")) box.open = false;
+    this.show();
+  }
+
+  /** The person's choice. Without a choice, agents answer as soon as there is a key. */
+  get choice() { return this.page.saved("helper") || (this.needsKey ? "own" : "agents"); }
+  get own() { return this.needsKey || this.choice === "own"; }
+
+  show() {
+    const t = SAY[this.page.words.language];
+    if (!this.input) return;
+    this.root.classList.toggle("own-helper", this.own);
+    for (const choice of document.querySelectorAll('[name="helper"]')) choice.checked = choice.value === this.choice;
+    this.input.placeholder = t.hint; this.button.textContent = t.send;
+    const first = this.list.querySelector(".ns-msg.bot"); if (first) first.textContent = t.hello;
+    if (this.shown === t) return;
+    this.shown = t;
+    document.querySelector("#chips").replaceChildren(...t.chips.map((text) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.onclick = () => { this.input.value = text; this.button.click(); }; return b; }));
+  }
+
+  bubble(kind, text) { const b = document.createElement("div"); b.className = `ns-msg ${kind}`; b.textContent = text; this.list.append(b); this.list.scrollTop = this.list.scrollHeight; return b; }
+
+  async answer(text) {
+    text = text.trim();
+    if (!text || this.busy) return;
+    this.busy = true; this.input.value = ""; this.bubble("user", text);
+    const bubble = this.bubble("bot", "…");
+    try {
+      const done = await this.page.understand(text), people = countPeople(text);
+      if (people) this.page.setPeople(people);
+      bubble.textContent = reply(done, { words: this.page.words, trip: this.page.trip, people });
+      if (done.kind === "times") this.page.showTimes();
+    } catch (error) { console.error("The helper could not answer", error); bubble.textContent = SAY[this.page.words.language].lost; }
+    this.busy = false; bubble.scrollIntoView({ block: "nearest" }); this.list.scrollTop = Math.max(0, bubble.offsetTop - this.list.offsetTop - 60);
+  }
+}
