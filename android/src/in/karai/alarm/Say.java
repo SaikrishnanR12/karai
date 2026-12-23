@@ -8,7 +8,7 @@ final class Say {
       case "title": s = ta ? "%s: ஆபத்து எச்சரிக்கை" : "Alarm for %s"; break;
       case "boat": s = ta ? "படகு" : "the boat"; break;
       case "intro": s = ta ? "%s ஆபத்தில் இருந்தால், அல்லது நேரத்துக்குத் திரும்பாவிட்டால், சிவப்புத் திரை திறந்து முழு ஒலியில் சைரன் ஒலிக்கும். தொலைபேசி பூட்டியிருந்தாலும் Silent-இல் இருந்தாலும் ஒலிக்கும்." : "If %s is in danger, or is not back in time, this phone opens a red screen and sounds a siren at full volume. It does so even when it is locked or silent."; break;
-      case "nolink": s = ta ? "கடலுக்குப் போகிறவர் அனுப்பிய குடும்ப இணைப்பைத் திறந்து, அங்கே “செயலியைத் திற” என்பதை அழுத்துங்கள்." : "Open the family link that the person going to sea sent you, and press “Open or get the alarm app” there."; break;
+      case "nolink": s = ta ? "கடலுக்குப் போகிறவர் அனுப்பிய குடும்ப இணைப்பைத் திறந்து, அங்கே “செயலியை இணை” என்பதை அழுத்துங்கள்." : "Open the family link that the person going to sea sent you, and press “Connect the app” there."; break;
       case "on": s = ta ? "எச்சரிக்கை இயங்குகிறது" : "The alarm is on"; break;
       case "wait": s = ta ? "இணைப்பு இல்லை. மீண்டும் முயல்கிறது…" : "No connection. Trying again…"; break;
       case "linked": s = ta ? "இணைப்பு உள்ளது. கேட்டுக்கொண்டிருக்கிறது." : "Connected and listening."; break;
