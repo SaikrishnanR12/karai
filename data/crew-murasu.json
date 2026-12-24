@@ -2,6 +2,14 @@
  "about": "A real run of Karai's agents on the forecasts kept from Cyclone Murasu, as the page's own log recorded it. Times are in milliseconds.",
  "recorded_on": "24 December 2026",
  "model": "NVIDIA Nemotron 3.5 Super",
+ "trip": {
+  "leave": "2026-11-02T04:00",
+  "back": "2026-11-02T11:00",
+  "boat_length": 7.6,
+  "boat_width": 1.98,
+  "distance": 15,
+  "speed": 11
+ },
  "en": [
   {
    "at": 2,

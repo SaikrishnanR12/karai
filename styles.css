@@ -137,6 +137,10 @@ figcaption { font-size: .88rem; color: var(--soft); margin-top: .3rem; }
 .crew li[data-refused] p, #agent-app .ns-msg.refused { text-decoration: line-through; opacity: .7; }
 #agent-app .guard { background: var(--stay); color: var(--white); font-weight: 700; padding: .7rem .9rem .6rem; margin: 0; }
 .crew-now { font-weight: 600; } .crew-now:empty { display: none; } 
+.crew-topic { background: var(--deep); padding: 0 .9rem .5rem; font-weight: 600; } .crew-topic:empty { display: none; }
+.crew-verdict small { flex-basis: 100%; font-weight: 500; font-size: .92rem; }
+.crew-verdict[data-level="old"]:not([hidden]) { background: var(--white); color: var(--on); } .crew-verdict[data-level="old"] button { background: var(--on); color: var(--white); }
+.crew.is-old .crew-field { opacity: .38; } .crew.is-old .crew-lines path { animation: none; }
 .crew li p::first-letter { text-transform: uppercase; }
 .crew-verdict:not([hidden]) { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .8rem; padding: .7rem 1rem .6rem; background: var(--lift); font-weight: 600; } .crew-verdict strong { font-size: 1.7rem; font-weight: 800; line-height: 1; }
 .crew-verdict[data-level="go"] { background: var(--go); color: var(--on); } .crew-verdict[data-level="care"] { background: var(--care); color: var(--on); } .crew-verdict[data-level="stay"] { background: var(--stay); color: var(--white); } .crew-verdict button { margin-left: auto; background: var(--white); color: var(--on); border: 0; }

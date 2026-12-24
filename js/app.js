@@ -351,7 +351,7 @@ export class App {
     document.documentElement.lang = this.words.language;
     document.body.classList.toggle("is-storm", Boolean(t.storm));
     document.body.dataset.state = t.state;
-    this.labels(); this.form(); this.answer(); this.shore();
+    this.labels(); this.form(); this.answer(); this.shore(); this.crew?.compare();
     if (t.forecast) {
       this.timeline.draw({ hours: t.forecast.hours, boat: t.boat, point: t.forecast.point, words: this.words, trip: t.full(), look: t.look, now: t.storm ? 0 : t.now(), earliest: t.now(), from: t.storm ? 0 : Math.floor(t.now() / 3600) * 3600, describe: (time) => this.describe(time) });
       this.view?.size(t.boat); this.table(); this.lookChanged();

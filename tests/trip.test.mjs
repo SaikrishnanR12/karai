@@ -129,6 +129,8 @@ test("back at noon means the noon after the boat leaves", async (t) => {
   assert.equal(set.ok, true, set.reason); assert.equal(trip.plan.back - trip.plan.leave, 7 * 3600);
   const drift = await Reads.engineStops({ place: "chennai", leave: "tomorrow 05:00", back: "today 12:00", time: "9 am" });
   assert.equal(drift.ok, true, drift.reason); assert.equal(drift.engine_stops_at.slice(11), "09:00");
+  // An agent once made up last year's date.
+  assert.equal((await Reads.engineStops({ place: "chennai", leave: "2025-10-22T09:00", back: "2025-10-22T17:00" })).field, "back");
   for (const time of ["tomorrow 05:00", "12:00", undefined]) { const d = await Reads.engineStops({ place: "chennai", leave: "tomorrow 05:00", back: "12:00", time }); assert.equal(d.engine_stops_at.slice(11), "08:30"); assert.ok(d.km_from_shore_then > 1); }
 });
 
@@ -167,7 +169,7 @@ test("each lookout reports its own side of the same check", async (t) => {
   const rank = { go: 0, care: 1, stay: 2 }; assert.equal(Math.max(...DUTIES.map((d) => rank[see(d).level] ?? 0)), rank[trip.result.answer], "together the lookouts see what the answer rests on");
   const { judge } = await import("../js/duties.js"), kind = (x) => judge({ rule: "stay", ...x }).kind;
   assert.equal(kind({ text: "The crew says you can go.", crew: true, reported: 0 }), "silent", "made-up reports are refused"); assert.equal(kind({ text: "You can go.", crew: true, reported: 8 }), "bolder");
-  assert.equal(kind({ text: "Don't go.", crew: true, reported: 8 }), "same"); assert.equal(kind({ text: "You can go on Friday.", elsewhere: true }), "differ"); assert.equal(judge({ rule: "go", text: "Don't go." }).kind, "differ");
+  assert.equal(kind({ text: "Don't go.", crew: true, reported: 8 }), "same"); assert.equal(kind({ text: "You can go on Friday.", elsewhere: true }), "differ"); assert.equal(judge({ rule: "go", text: "Don't go." }).kind, "stricter");
   assert.equal(verdictIn("Don’t go. Take care."), "stay"); assert.equal(verdictIn("**Take care** at noon"), "care"); assert.equal(verdictIn("போகலாம்"), "go"); assert.equal(verdictIn("Hello"), null);
 });
 

@@ -46,7 +46,7 @@ export function verdictIn(text) {
 
 /**
  * Whether the agents' last words may stand. `rule` is the site's own answer for the trip on the page.
- * "silent": the crew was called and no lookout reported, so any numbers were made up. "bolder": the words are less careful than the rules.
+ * "silent": the crew was called and no lookout reported, so any numbers were made up. "bolder": the words are less careful than the rules. "stricter": they are more careful.
  */
 export function judge({ rule, text, crew = false, reported = 0, elsewhere = false }) {
   const said = verdictIn(text);
@@ -54,5 +54,5 @@ export function judge({ rule, text, crew = false, reported = 0, elsewhere = fals
   if (!rule || !said) return { kind: "none", said };
   if (said === rule) return { kind: "same", said };
   // A better time or another harbour may rightly have a calmer answer than the trip on the page.
-  return { kind: RANK[said] < RANK[rule] && !elsewhere ? "bolder" : "differ", said };
+  return { kind: elsewhere ? "differ" : RANK[said] < RANK[rule] ? "bolder" : "stricter", said };
 }

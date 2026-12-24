@@ -60,7 +60,7 @@ A simple question goes to one agent. The whole crew is called only when someone 
 
 **The board is not an animation.** `js/crew.js` listens to the runtime's own trace events, so a card lights up only when that agent is really called. The recorded run in `data/crew-murasu.json` holds the same events from a real run, with its date and AI model.
 
-**The rules check the crew.** After the agents speak, the site compares their words with its fixed rules and shows both. In one test a small model skipped every lookout and made up all eight reports, saying "you can go" in a cyclone. Now, if no lookout reported, or the agents are less careful than the rules, the site strikes the answer out and says not to use it (`judge` in `js/duties.js`).
+**The rules check the crew.** After the agents speak, the site compares their words with its fixed rules and shows both. If the visitor then changes the trip, the board says that its reports belong to the old one. While the crew works, every lookout reads the trip on the page: in a test, an agent made up a date for one of them. In one test a small model skipped every lookout and made up all eight reports, saying "you can go" in a cyclone. Now, if no lookout reported, or the agents are less careful than the rules, the site strikes the answer out and says not to use it (`judge` in `js/duties.js`).
 
 **The answer never comes from AI.** It comes from fixed rules in `js/checks.js`. Agents can explain it, but no action lets them change it. Every result also carries the site's own sentences in both languages, because in testing a small model wrote broken Tamil on its own.
 

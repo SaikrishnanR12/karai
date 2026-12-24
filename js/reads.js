@@ -110,6 +110,8 @@ export const Reads = {
     // At the very start or end the boat is at the harbour, and there is nothing to drift. Agents send those times when nobody named one.
     const time = said === undefined || said === leave || said === back ? (leave + back) / 2 : said;
     if (leave === null || back === null || time === null || !(back > leave)) return { ok: false, reason: "Give the times as YYYY-MM-DDTHH:MM in the harbour's local time, with back after leave." };
+    // A trip that has begun is a fair question. One that is over has no forecast.
+    if (!page && back < Date.now() / 1000 - 3600) return { ok: false, field: "back", reason: `That trip is over. It is now ${clock.local(Date.now() / 1000)} there.` };
     if (time < leave || time > back) return { ok: false, field: "time", reason: "That moment is outside the trip." };
     const at = onTheWay(place, trip, leave, back, time), last = forecast.hours.at(-1).time;
     const areas = searchAreas({ hours: forecast.hours, trip: { place, leave, back, distance: trip.distance, speed: trip.speed }, known: at, times: [3, 6, 12].map((h) => time + h * 3600).filter((t) => t <= last) });

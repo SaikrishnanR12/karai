@@ -101,6 +101,8 @@ class SiteActions {
     });
     // The board over the sea shows the checked words next to each agent.
     const shown = (name, result) => { App.page.crew?.heard(name, result); return result; };
+    // While the whole crew works, every lookout reads the trip on the page. In a test, an agent made up a date for one of them.
+    const onPage = (args) => (App.page.crew?.sent ? {} : args);
     // Asked with no values, a tool reads the trip on the page and answers in the page's language only, so no agent has to choose or translate.
     const spoken = (args, r) => {
       if (Object.keys(args || {}).length || !r?.ready_text?.tamil) return r;
@@ -123,13 +125,14 @@ class SiteActions {
     });
     const live = (read) => async (args) => { await App.page.ready; return trip().storm ? { ok: false, reason: "The page is replaying a past cyclone. Go back to today's sea first." } : App.page.asking && args.leave === undefined ? { ok: false, reason: "There is no trip on the page yet. Give the place and both times." } : read(mixed(args)); };
     actions.register(withTrip(Reads.harboursDefinition(), live(Reads.harbours)));
-    const now = live((args) => Reads.engineStops(args)), drift = async (args) => {
+    const now = live((args) => Reads.engineStops(args)), drift = async (given) => {
       await App.page.ready;
+      const args = onPage(given);
       const t = trip(), past = t.storm && t.forecast ? { ok: true, clock: t.clock, place: t.place, trip: t.full(), forecast: t.forecast } : null;
       return spoken(args, shown("drift", await (past ? Reads.engineStops({}, past) : now(args))));
     };
     actions.register(withTrip(Reads.engineDefinition(), async (args) => (App.page.danger ? { ok: false, reason: "The person says this is happening now. Give no drift estimate.", tell_the_visitor: App.page.openSos().tell_the_visitor } : drift(args))));
-    actions.register(withTrip(Reads.checkDefinition(), async (args) => { await App.page.ready; return spoken(args, shown("check", trip().storm ? { past_cyclone: true, ...App.page.getState().check } : await Reads.check(mixed(args)))); }));
+    actions.register(withTrip(Reads.checkDefinition(), async (given) => { await App.page.ready; const args = onPage(given); return spoken(args, shown("check", trip().storm ? { past_cyclone: true, ...App.page.getState().check } : await Reads.check(mixed(args)))); }));
     actions.register(withTrip(Reads.timesDefinition(), async (args) => {
       await App.page.ready;
       if (trip().storm) return { ok: false, reason: "The page is replaying a past cyclone. Go back to today's sea first." };
