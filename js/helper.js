@@ -24,7 +24,7 @@ const SAY = {
     lost: "I can check a trip, find a better time, or open SOS. Try: Can I go from Chennai at 4 tomorrow morning and be back by 11?",
     assumed: (h) => `I took ${h} hours at sea. Change “Back” if that is wrong.`, listed: "The better times are listed on the page.",
     report: "Give me a detailed review of this trip.", title: "Detailed review", within: "Within the limits", boat: (p) => `Boat ${p.boat_length} m long, ${p.boat_width} m wide, going ${p.distance} km out.`, checks: "Every check", hours: "Hour by hour (wind and gusts in km/h, usual and highest wave in m)",
-    unknown: "Not in this report: your engine, your load, the surf at the river mouth and the rocks. Forecasts are weakest close to the shore.", more: "To talk it over with the six AI agents, open “Change who answers” below.",
+    unknown: "Not in this report: your engine, your load, the surf at the river mouth and the rocks. Forecasts are weakest close to the shore.", more: "To talk it over with the crew of 13 AI agents, open “Change who answers” below.",
     better: "Better times:", none: "No time in the next days passes every check.", to: "to", official: "Always check the official warning before you leave.",
     people: (n) => `For ${n} people: this check does not know your load. Carry a life jacket for each person, and no more people than the boat is allowed.`,
   },
@@ -36,7 +36,7 @@ const SAY = {
     lost: "பயணத்தைச் சரிபார்க்க, நல்ல நேரம் தேட, SOS திறக்க என்னால் முடியும். இப்படிக் கேளுங்கள்: நாளை காலை 4 மணிக்குப் போய் 11 மணிக்குத் திரும்பலாமா?",
     assumed: (h) => `கடலில் ${h} மணி நேரம் என்று எடுத்துக்கொண்டேன். தவறு என்றால் “திரும்புதல்” நேரத்தை மாற்றுங்கள்.`, listed: "நல்ல நேரங்கள் பக்கத்தில் உள்ளன.",
     report: "இந்தப் பயணத்தைப் பற்றி விரிவான ஆய்வு தாருங்கள்.", title: "விரிவான ஆய்வு", within: "அளவுக்குள்", boat: (p) => `படகு ${p.boat_length} மீ நீளம், ${p.boat_width} மீ அகலம், ${p.distance} கி.மீ தூரம்.`, checks: "எல்லாச் சரிபார்ப்புகளும்", hours: "மணிக்கு மணி (காற்று, திடீர்க் காற்று கி.மீ/மணி; அலை, மிக உயர அலை மீ)",
-    unknown: "இந்த அறிக்கையில் இல்லாதவை: உங்கள் இயந்திரம், சுமை, முகத்துவார அலை, பாறைகள். கரை அருகில் கணிப்பு தவறும் வாய்ப்பு அதிகம்.", more: "ஆறு AI உதவியாளர்களுடன் பேச, கீழே “யார் பதில் சொல்வது” என்பதைத் திறக்கவும்.",
+    unknown: "இந்த அறிக்கையில் இல்லாதவை: உங்கள் இயந்திரம், சுமை, முகத்துவார அலை, பாறைகள். கரை அருகில் கணிப்பு தவறும் வாய்ப்பு அதிகம்.", more: "13 AI உதவியாளர்களுடன் பேச, கீழே “யார் பதில் சொல்வது” என்பதைத் திறக்கவும்.",
     better: "நல்ல நேரங்கள்:", none: "அடுத்த சில நாட்களில் எல்லா அளவுக்கும் பொருந்தும் நேரம் இல்லை.", to: "முதல்", official: "புறப்படும் முன் அதிகாரப்பூர்வ எச்சரிக்கையைப் பாருங்கள்.",
     people: (n) => `${n} பேர்: உங்கள் சுமை இதற்குத் தெரியாது. ஒவ்வொருவருக்கும் உயிர்காப்பு உடை எடுத்துச் செல்லுங்கள். படகுக்கு அனுமதித்த எண்ணிக்கைக்கு மேல் ஏற்ற வேண்டாம்.`,
   },
@@ -120,6 +120,9 @@ export class Helper {
   }
 
   bubble(kind, text) { const b = document.createElement("div"); b.className = `ns-msg ${kind}`; b.textContent = text; this.list.append(b); this.list.scrollTop = this.list.scrollHeight; return b; }
+
+  /** Send a question to the agents, whoever was chosen before. Only for a visitor whose agents can answer. */
+  send(text) { if (this.own) { this.page.save("helper", "agents"); this.show(); } this.page.danger = false; this.input.value = text; this.button.click(); }
 
   /** A review goes to whoever is chosen to answer. */
   async say(text) {

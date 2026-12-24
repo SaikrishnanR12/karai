@@ -10,6 +10,7 @@ import { readQuestion } from "./ask.js";
 import { canListen, hush, listen, speak } from "./voice.js";
 import { Sos, sosWords } from "./sos.js";
 import { brief, countPeople, inDanger } from "./helper.js";
+import { Crew } from "./crew.js";
 
 /** Values that blink when they change. */
 const FIELDS = ["place", "leave-day", "leave-time", "back-time", "boat_length", "boat_width", "distance"], LOOK = ["look-time", "look-wind", "look-wave", "look-light"];
@@ -38,7 +39,7 @@ export class App {
     if (this.asking) { if (this.given.place) this.trip.place = PLACES[this.given.place]; this.trip.look = this.trip.clock.midnight(Date.now() / 1000, 1) + 8 * 3600; }
     this.timeline = new Timeline($("timeline"), { look: (t) => { this.stop(); this.lookFrom ||= this.snapshot(); this.trip.lookAt(t); }, trip: (t) => this.preview(t), done: () => this.commit(), looked: () => this.looked() });
     this.sos = new Sos($("sos-dialog"), this, { read: (k) => this.saved(k), write: (k, v) => this.save(k, v) });
-    this.fields(); this.buttons(); this.render();
+    this.crew = new Crew(this); this.fields(); this.buttons(); this.render();
     put("network-url", new URL("karai", location.href.split("#")[0].replace(/[^/]*$/, "")).href);
     this.view = new SeaView($("sea"));
     this.view.size(this.trip.boat); this.makeRoom();
@@ -377,6 +378,7 @@ export class App {
   }
 
   labels() {
+    this.crew?.labels();
     const t = this.words.t;
     for (const node of document.querySelectorAll("[data-t]")) if (node.textContent !== t[node.dataset.t]) node.textContent = t[node.dataset.t];
     for (const node of document.querySelectorAll("[data-label]")) node.setAttribute("aria-label", t[node.dataset.label]);

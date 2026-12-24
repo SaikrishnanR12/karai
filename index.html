@@ -53,6 +53,7 @@
     <div id="answer" class="answer" data-level="loading" tabindex="-1" aria-live="polite">
       <h2 id="answer-word">Reading the forecast…</h2>
       <p id="answer-line"></p>
+      <button type="button" class="crew-open">Ask the whole crew</button>
       <button id="report" type="button" data-t="report">Detailed review</button>
     </div>
 
@@ -90,6 +91,13 @@
   <p class="storm-note" data-t="past"></p>
   <p class="no-sea-note"><span class="en">This device cannot draw the 3D sea. Everything else works.</span><span class="ta" lang="ta">இந்தக் கருவியால் 3D கடலைக் காட்ட முடியாது. மற்ற அனைத்தும் வேலை செய்யும்.</span></p>
 
+  <div class="crew-invite">
+    <h2><span class="en">A crew of 13 AI agents looks at the sea with you</span><span class="ta" lang="ta">13 AI உதவியாளர்கள் உங்களுடன் கடலைப் பார்க்கிறார்கள்</span></h2>
+    <p><span class="en">One watches the wind. One watches the waves. One looks only for reasons not to go. Fixed rules have the last word.</span><span class="ta" lang="ta">ஒருவர் காற்றைப் பார்க்கிறார். ஒருவர் அலையைப் பார்க்கிறார். ஒருவர் போகாமல் இருக்கக் காரணங்களை மட்டும் தேடுகிறார். கடைசி முடிவு நிலையான விதிகளுடையது.</span></p>
+    <button type="button" class="crew-watch">Watch the crew at work</button>
+  </div>
+  <section id="crew" class="crew" aria-labelledby="crew-title" hidden></section>
+
   <div id="timeline" class="timeline"></div>
 
   <section id="assistant" class="assistant" aria-labelledby="assistant-heading" inert>
@@ -102,7 +110,7 @@
       <details id="who-answers" class="who">
         <summary><span class="en">Change who answers (AI model settings)</span><span class="ta" lang="ta">யார் பதில் சொல்வது (AI அமைப்புகள்)</span></summary>
         <label><input type="radio" name="helper" value="own" checked><span><b><span class="en">Karai's own helper</span><span class="ta" lang="ta">கரையின் சொந்த உதவியாளர்</span></b> <span class="en">Free, nothing to set up. Checks trips, finds times, opens SOS.</span><span class="ta" lang="ta">இலவசம். எதுவும் அமைக்க வேண்டாம்.</span></span></label>
-        <label><input type="radio" name="helper" value="agents"><span><b><span class="en">Six AI agents</span><span class="ta" lang="ta">ஆறு AI உதவியாளர்கள்</span></b> <span class="en">A guide and five helpers, for freer conversation. You need an AI account.</span><span class="ta" lang="ta">இயல்பாகப் பேசலாம். AI கணக்கு தேவை.</span></span></label>
+        <label><input type="radio" name="helper" value="agents"><span><b><span class="en">The crew of 13 AI agents</span><span class="ta" lang="ta">13 AI உதவியாளர்கள்</span></b> <span class="en">A guide, a crew chief, eight lookouts and three helpers. You need an AI account.</span><span class="ta" lang="ta">இயல்பாகப் பேசலாம். AI கணக்கு தேவை.</span></span></label>
         <div data-ns-slot="settings"></div>
         <p class="en">With AI agents, your messages and this trip go to the AI company you choose. Agents can make mistakes. They cannot change the answer, or see your family's numbers.</p>
         <p class="ta" lang="ta">AI உதவியாளர்களைத் தேர்ந்தெடுத்தால், உங்கள் செய்திகள் நீங்கள் தேர்ந்தெடுக்கும் AI நிறுவனத்துக்குச் செல்லும். அவை தவறு செய்யலாம். குடும்ப எண்களை அவற்றால் பார்க்க முடியாது.</p>
@@ -114,16 +122,17 @@
 
 <section class="more" aria-labelledby="limits-heading">
   <div class="team">
-    <h2><span class="en">Meet the agents</span><span class="ta" lang="ta">உதவியாளர்கள்</span></h2>
-    <p><span class="en">With an AI account, six agents answer in the chat. Each has one job and only the tools for that job. None of them can change the answer, call anyone or send anything.</span><span class="ta" lang="ta">AI கணக்கு இருந்தால், ஆறு உதவியாளர்கள் பதில் சொல்வார்கள். ஒவ்வொருவருக்கும் ஒரு வேலை. அவர்களால் பதிலை மாற்றவோ, யாரையும் அழைக்கவோ, எதையும் அனுப்பவோ முடியாது.</span></p>
+    <h2><span class="en">Meet the crew</span><span class="ta" lang="ta">குழுவைச் சந்தியுங்கள்</span></h2>
+    <p><span class="en">Thirteen AI agents. Each has one job and only the tools for that job. After they speak, the site compares their words with its fixed rules and shows both. No agent can change the answer, call anyone or send anything.</span><span class="ta" lang="ta">13 AI உதவியாளர்கள். ஒவ்வொருவருக்கும் ஒரு வேலை. அவர்கள் பேசிய பிறகு, அவர்கள் சொன்னதை நிலையான விதிகளுடன் தளம் ஒப்பிட்டுக் காட்டும். அவர்களால் பதிலை மாற்றவோ, யாரையும் அழைக்கவோ, எதையும் அனுப்பவோ முடியாது.</span></p>
     <dl>
-      <div><dt><span class="en">Guide</span><span class="ta" lang="ta">வழிகாட்டி</span></dt><dd><span class="en">Talks with you and works the page. Asks the others when your question needs them.</span><span class="ta" lang="ta">உங்களுடன் பேசும். தேவைப்படும்போது மற்றவர்களைக் கேட்கும்.</span></dd></div>
-      <div><dt><span class="en">Sea forecaster</span><span class="ta" lang="ta">கடல் கணிப்பாளர்</span></dt><dd><span class="en">Finds better times and compares trips.</span><span class="ta" lang="ta">நல்ல நேரங்களைத் தேடும். பயணங்களை ஒப்பிடும்.</span></dd></div>
-      <div><dt><span class="en">Safety watch</span><span class="ta" lang="ta">எச்சரிக்கைக் காவலர்</span></dt><dd><span class="en">Checks your trip again without hearing the guide's answer, and looks for reasons not to go.</span><span class="ta" lang="ta">வழிகாட்டியின் பதிலைக் கேட்காமல் உங்கள் பயணத்தை மீண்டும் சோதிக்கும்.</span></dd></div>
-      <div><dt><span class="en">Harbour scout</span><span class="ta" lang="ta">துறைமுகத் தேடுபவர்</span></dt><dd><span class="en">Checks the same trip from harbours near you.</span><span class="ta" lang="ta">அருகிலுள்ள துறைமுகங்களில் அதே பயணத்தைச் சோதிக்கும்.</span></dd></div>
-      <div><dt><span class="en">Drift watcher</span><span class="ta" lang="ta">மிதவைக் கணிப்பாளர்</span></dt><dd><span class="en">Works out where the sea would carry you if your engine stopped.</span><span class="ta" lang="ta">இயந்திரம் நின்றால் கடல் உங்களை எங்கே கொண்டு செல்லும் என்று மதிப்பிடும்.</span></dd></div>
-      <div><dt><span class="en">Family helper</span><span class="ta" lang="ta">குடும்ப உதவியாளர்</span></dt><dd><span class="en">Gets the family's link or Shore Watch ready. You press send or start.</span><span class="ta" lang="ta">குடும்பத்துக்கான இணைப்பையோ கரைக் காவலையோ தயார் செய்யும். அனுப்புவது நீங்கள்தான்.</span></dd></div>
+      <div><dt><span class="en">Guide</span><span class="ta" lang="ta">வழிகாட்டி</span></dt><dd><span class="en">Talks with you, works the page, and calls the agents your question needs.</span><span class="ta" lang="ta">உங்களுடன் பேசும். தேவையான உதவியாளர்களை அழைக்கும்.</span></dd></div>
+      <div><dt><span class="en">Crew chief</span><span class="ta" lang="ta">குழுத் தலைவர்</span></dt><dd><span class="en">Sends the eight lookouts and puts their reports together.</span><span class="ta" lang="ta">எட்டுக் காவலர்களை அனுப்பி, அவர்கள் சொல்வதைச் சேர்க்கும்.</span></dd></div>
+      <div><dt><span class="en">Eight lookouts</span><span class="ta" lang="ta">எட்டுக் காவலர்கள்</span></dt><dd><span class="en">Wind, waves, sky, light, boat, drift, kit, and a doubter who looks only for reasons not to go. None of them hears the others.</span><span class="ta" lang="ta">காற்று, அலை, வானம், வெளிச்சம், படகு, மிதவை, பொருட்கள், சந்தேகிப்பவர். ஒருவர் சொல்வதை மற்றவர் கேட்பதில்லை.</span></dd></div>
+      <div><dt><span class="en">Better times</span><span class="ta" lang="ta">நல்ல நேரம்</span></dt><dd><span class="en">Finds when to go instead.</span><span class="ta" lang="ta">எப்போது போகலாம் என்று தேடும்.</span></dd></div>
+      <div><dt><span class="en">Harbours</span><span class="ta" lang="ta">துறைமுகங்கள்</span></dt><dd><span class="en">Checks the same trip from harbours near you.</span><span class="ta" lang="ta">அருகிலுள்ள துறைமுகங்களில் அதே பயணத்தைச் சோதிக்கும்.</span></dd></div>
+      <div><dt><span class="en">Family</span><span class="ta" lang="ta">குடும்பம்</span></dt><dd><span class="en">Gets the family's link or Shore Watch ready. You press send or start.</span><span class="ta" lang="ta">குடும்பத்துக்கான இணைப்பையோ கரைக் காவலையோ தயார் செய்யும். அனுப்புவது நீங்கள்தான்.</span></dd></div>
     </dl>
+    <p><button type="button" class="crew-watch">Watch the crew at work</button></p>
   </div>
 
   <div class="rules">
@@ -172,7 +181,7 @@
 </section>
 
 <footer>
-  <p>Forecasts: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), from ECMWF, NOAA, DWD and Météo-France. Storms: <a href="https://www.gdacs.org/">GDACS</a>. The boat was modelled in Blender. By Saikrishnan R.</p>
+  <p>Forecasts: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), from ECMWF, NOAA, DWD and Météo-France. Storms: <a href="https://www.gdacs.org/">GDACS</a>. The boat was modelled in Blender. The shape of the crew was inspired by <a href="https://github.com/cognizant-ai-lab/neuro-san-studio">Six Thinking Hats in neuro-san-studio</a> and <a href="https://github.com/wenboxia/VoyageGuard">VoyageGuard</a>. By Saikrishnan R.</p>
 </footer>
 
 <dialog id="sos-dialog" class="sos" aria-labelledby="sos-heading"></dialog>

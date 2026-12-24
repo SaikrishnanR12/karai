@@ -1,6 +1,7 @@
 // Registers this page's operations with the agent runtime. Each one wraps what the page's own
 // buttons use, so agents and people follow the same rules.
 import { App } from "./js/app.js";
+import { DUTIES, report } from "./js/duties.js";
 import { Reads, placeSchema, rangeSchema, timeSchema } from "./js/reads.js";
 
 const empty = { type: "object", properties: {}, additionalProperties: false };
@@ -98,11 +99,37 @@ class SiteActions {
       inputSchema: empty,
       execute: async () => { await App.page.ready; return App.page.openShoreWatch(); },
     });
+    // The board over the sea shows the checked words next to each agent.
+    const shown = (name, result) => { App.page.crew?.heard(name, result); return result; };
+    // Asked with no values, a tool reads the trip on the page and answers in the page's language only, so no agent has to choose or translate.
+    const spoken = (args, r) => {
+      if (Object.keys(args || {}).length || !r?.ready_text?.tamil) return r;
+      if (App.page.words.language !== "ta") return { ...r, language: "English", ready_text: r.ready_text.english };
+      return { ok: r.ok, answer: r.answer, past_cyclone: r.past_cyclone, language: "Tamil", ready_text: r.ready_text.tamil };
+    };
+    actions.register({
+      name: "crew_report",
+      description: "Read one side of the trip on the page, for a lookout on the crew: the wind, the waves, the sky (thunder, mist and cyclones), the light, the boat, or what to carry. Works for today's sea and for the replayed cyclone. Changes nothing.",
+      effect: "read",
+      inputSchema: { type: "object", additionalProperties: false, required: ["duty"], properties: { duty: { type: "string", enum: DUTIES, description: "The one thing this lookout watches." } } },
+      execute: async ({ duty }) => {
+        await App.page.ready;
+        const t = trip();
+        if (App.page.asking || !t.result?.ok) return { ok: false, reason: "There is no checked trip on the page yet." };
+        const r = report(duty, { result: t.result, plan: t.plan, point: t.forecast.point, clock: t.clock }), tamil = App.page.words.language === "ta";
+        // Words in the visitor's language only, so a lookout has nothing to translate.
+        return shown(duty, { ...r, language: tamil ? "Tamil" : "English", ready_text: tamil ? r.ready_text.tamil : r.ready_text.english });
+      },
+    });
     const live = (read) => async (args) => { await App.page.ready; return trip().storm ? { ok: false, reason: "The page is replaying a past cyclone. Go back to today's sea first." } : App.page.asking && args.leave === undefined ? { ok: false, reason: "There is no trip on the page yet. Give the place and both times." } : read(mixed(args)); };
     actions.register(withTrip(Reads.harboursDefinition(), live(Reads.harbours)));
-    const drift = live(Reads.engineStops);
+    const now = live((args) => Reads.engineStops(args)), drift = async (args) => {
+      await App.page.ready;
+      const t = trip(), past = t.storm && t.forecast ? { ok: true, clock: t.clock, place: t.place, trip: t.full(), forecast: t.forecast } : null;
+      return spoken(args, shown("drift", await (past ? Reads.engineStops({}, past) : now(args))));
+    };
     actions.register(withTrip(Reads.engineDefinition(), async (args) => (App.page.danger ? { ok: false, reason: "The person says this is happening now. Give no drift estimate.", tell_the_visitor: App.page.openSos().tell_the_visitor } : drift(args))));
-    actions.register(withTrip(Reads.checkDefinition(), async (args) => { await App.page.ready; return trip().storm ? { ok: false, reason: "The page is replaying a past cyclone. Read it with website_get_trip." } : Reads.check(mixed(args)); }));
+    actions.register(withTrip(Reads.checkDefinition(), async (args) => { await App.page.ready; return spoken(args, shown("check", trip().storm ? { past_cyclone: true, ...App.page.getState().check } : await Reads.check(mixed(args)))); }));
     actions.register(withTrip(Reads.timesDefinition(), async (args) => {
       await App.page.ready;
       if (trip().storm) return { ok: false, reason: "The page is replaying a past cyclone. Go back to today's sea first." };

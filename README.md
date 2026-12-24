@@ -26,18 +26,41 @@ It is an [open agentic website](https://github.com/cognizant-ai-labs/agentic-web
 - **Treats silence as the alarm.** Before leaving, the boat switches on Shore Watch. If nobody presses "I am back" by the time they set, the family's phones sound the siren by themselves, even if the boat's phone is dead, drowned or far out of range. [How it works](#when-there-is-no-signal).
 - **Sounds an alarm on the family's phones.** Each person opens their own link once. After that, one press in SOS sounds a siren, shows where the boat is, and tells the boat who has seen it. The Android app opens a red screen over the lock screen at full volume. This needs the relay below.
 - **Shows what changed.** After a question, or a move of the time bar, every value that changed blinks without disappearing. The chat opens only when someone asks for the detailed review.
-- **Answers with nothing to set up.** Karai's own helper answers in the chat with no AI, no account and no cost. People with an AI account can hand the chat to the six agents.
+- **Shows its agents at work.** "Ask the whole crew" opens a board over the sea, where 13 agents light up as they are called and speak. With no AI account, "Watch the crew at work" plays back a real recorded run.
+- **Answers with nothing to set up.** Karai's own helper answers in the chat with no AI, no account and no cost. People with an AI account can hand the chat to the crew.
 
-## The agents
+## The crew
+
+Thirteen agents. Each has one job and only the tools for that job.
 
 | Agent | Job | Can change |
 | --- | --- | --- |
-| `karai_guide` | Talks to the person and works the page. Opens SOS at once if someone may be in danger | The trip on the page. Changes to it can be undone |
+| `karai_guide` | Talks to the person, works the page and calls the agents a question needs. Opens SOS at once if someone may be in danger | The trip on the page. Changes to it can be undone |
+| `crew_chief` | Sends all eight lookouts and puts their reports together | Nothing |
+| `wind_watcher`, `wave_watcher`, `sky_watcher`, `light_keeper`, `boat_checker`, `kit_packer` | Lookouts. Each reads one side of the trip and cannot hear the others | Nothing |
+| `drift_watcher` | Lookout. Estimates where the wind and current would carry the boat if its engine stopped | Nothing |
+| `safety_watch` | Lookout, "the doubter". Checks the trip again and looks only for reasons not to go | Nothing |
 | `sea_forecaster` | Finds better times and compares trips | Nothing |
-| `safety_watch` | Checks the trip again without being told the guide's answer | Nothing |
 | `harbour_scout` | Checks the same trip from up to three harbours nearby | Nothing |
-| `drift_watcher` | Estimates where the wind and current would carry the boat if its engine stopped | Nothing |
 | `family_helper` | Opens a shore link or Shore Watch for the person to send or start | Opens a window on the page. It sends and switches on nothing |
+
+```
+you ── karai_guide ── crew_chief ──┬─ wind_watcher
+              │                    ├─ wave_watcher
+              │                    ├─ sky_watcher
+              │                    ├─ light_keeper
+              │                    ├─ boat_checker
+              │                    ├─ drift_watcher
+              │                    ├─ kit_packer
+              │                    └─ safety_watch
+              └── sea_forecaster, harbour_scout, family_helper
+```
+
+A simple question goes to one agent. The whole crew is called only when someone asks for it.
+
+**The board is not an animation.** `js/crew.js` listens to the runtime's own trace events, so a card lights up only when that agent is really called. The recorded run in `data/crew-murasu.json` holds the same events from a real run, with its date and AI model.
+
+**The rules check the crew.** After the agents speak, the site compares their words with its fixed rules and shows both. In one test a small model skipped every lookout and made up all eight reports, saying "you can go" in a cyclone. Now, if no lookout reported, or the agents are less careful than the rules, the site strikes the answer out and says not to use it (`judge` in `js/duties.js`).
 
 **The answer never comes from AI.** It comes from fixed rules in `js/checks.js`. Agents can explain it, but no action lets them change it. Every result also carries the site's own sentences in both languages, because in testing a small model wrote broken Tamil on its own.
 
@@ -140,6 +163,7 @@ There are no accounts and no tracking. Family numbers for SOS stay on the phone.
 
 - Forecasts: [Open-Meteo](https://open-meteo.com/), CC BY 4.0, from ECMWF, NOAA, DWD and Météo-France. Cyclones: [GDACS](https://www.gdacs.org/).
 - Agent runtime in `runtime/`: Cognizant AI Lab, Apache 2.0, used unchanged.
+- The shape of the crew: one leader and several agents with one viewpoint each, from the "Six Thinking Hats" network in [neuro-san-studio](https://github.com/cognizant-ai-lab/neuro-san-studio) (Apache 2.0). Fixed rules checking an AI's last words: [VoyageGuard](https://github.com/wenboxia/VoyageGuard) (MIT). Ideas only, no code was copied.
 - `vendor/three/`: three.js, MIT. Import paths were edited.
 - Tone curve: AgX by Troy Sobotka, in the form by Benjamin Wrensch, MIT.
 - `fonts/`: Anek Tamil, SIL Open Font License.

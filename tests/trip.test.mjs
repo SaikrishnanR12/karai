@@ -158,6 +158,33 @@ test("the drift watcher says which way the sea would carry a dead engine", async
   assert.equal((await Reads.engineStops({ latitude: 12, longitude: 81, ...at })).ok, false); assert.ok(real.length);
 });
 
+test("each lookout reports its own side of the same check", async (t) => {
+  const { DUTIES, report, verdictIn } = await import("../js/duties.js");
+  service(t, () => 45); const trip = new Trip(); await trip.load({ ...trip.place, latitude: 13.7 });
+  const see = (duty) => report(duty, { result: trip.result, plan: trip.plan, point: trip.forecast.point, clock: trip.clock });
+  assert.equal(see("wind").level, "stay"); assert.match(see("wind").ready_text.english, /^Wind up to 45 km\/h/); assert.equal(see("light").level, null); assert.match(see("light").ready_text.english, /in the dark/);
+  for (const d of DUTIES) { const r = see(d); assert.ok(r.ready_text.english && r.ready_text.tamil, d); assert.ok(!/undefined|NaN|\bsafe/.test(JSON.stringify(r)), d); }
+  const rank = { go: 0, care: 1, stay: 2 }; assert.equal(Math.max(...DUTIES.map((d) => rank[see(d).level] ?? 0)), rank[trip.result.answer], "together the lookouts see what the answer rests on");
+  const { judge } = await import("../js/duties.js"), kind = (x) => judge({ rule: "stay", ...x }).kind;
+  assert.equal(kind({ text: "The crew says you can go.", crew: true, reported: 0 }), "silent", "made-up reports are refused"); assert.equal(kind({ text: "You can go.", crew: true, reported: 8 }), "bolder");
+  assert.equal(kind({ text: "Don't go.", crew: true, reported: 8 }), "same"); assert.equal(kind({ text: "You can go on Friday.", elsewhere: true }), "differ"); assert.equal(judge({ rule: "go", text: "Don't go." }).kind, "differ");
+  assert.equal(verdictIn("Don’t go. Take care."), "stay"); assert.equal(verdictIn("**Take care** at noon"), "care"); assert.equal(verdictIn("போகலாம்"), "go"); assert.equal(verdictIn("Hello"), null);
+});
+
+test("the recorded crew run is complete and ends with the rules' own answer", async () => {
+  const { judge } = await import("../js/duties.js"), { Steps, CREW } = await import("../js/crew.js"), kept = JSON.parse(await readFile(new URL("../data/crew-murasu.json", import.meta.url), "utf8"));
+  assert.ok(kept.recorded_on && kept.model); assert.equal(CREW.length, 13);
+  for (const language of ["en", "ta"]) {
+    const run = kept[language], spoke = (w) => run.some((s) => s.do === "spoke" && s.who === w), end = run.at(-1);
+    assert.equal(run[0].do, "begin"); assert.equal(end.do, "end"); assert.ok(CREW.filter((m) => m.part === "look").every((m) => spoke(m.id)), language);
+    assert.equal(judge({ rule: end.rule, text: end.text, crew: true, reported: 8 }).kind, "same"); assert.ok(!/\bsafe(r|ly|st)?\b/i.test(run.map((s) => s.text || "").join(" ")), language);
+  }
+  // The board reads the runtime's own trace, and unwraps a helper's words.
+  const seen = [], steps = new Steps((s) => seen.push(s)); steps.event({ kind: "agent", phase: "start", id: "a", agent: "wind_watcher" }); steps.heard("wind", { level: "stay" });
+  steps.event({ kind: "tool", phase: "start", tool: "website_crew_report", parent: "a" }); steps.event({ kind: "tool", phase: "end", tool: "website_crew_report", parent: "a" }); steps.event({ kind: "tool", phase: "end", tool: "wind_watcher", resultPreview: '{"cruse":1,"text":"**Wind** 37\\n km/h"}' });
+  assert.deepEqual(seen.map((s) => [s.do, s.who, s.level ?? s.text]), [["working", "wind_watcher", undefined], ["reading", "wind_watcher", undefined], ["read", "wind_watcher", "stay"], ["spoke", "wind_watcher", "Wind 37 km/h"]]);
+});
+
 test("the manifest, the network and the page offer the same actions", async () => {
   const manifest = await read("agent-manifest.json"), network = await read("karai.network.json"), page = collect(registerPage), shared = collect(registerBridge);
   assert.deepEqual(Object.keys(page).sort(), [...manifest.actions.agentTools].sort());
@@ -170,6 +197,11 @@ test("the manifest, the network and the page offer the same actions", async () =
   for (const name of ["safety_watch", "sea_forecaster", "harbour_scout", "drift_watcher"]) assert.ok(holds(name).every((x) => page[x.replace("website_", "")].effect === "read"), name);
   // Every agent has its own work, and the guide can reach each one.
   const team = network.tools.filter((a) => a.instructions).map((a) => a.name);
-  assert.deepEqual(team, ["karai_guide", "sea_forecaster", "safety_watch", "harbour_scout", "drift_watcher", "family_helper"]);
-  assert.deepEqual(holds("karai_guide").filter((x) => !x.startsWith("website_")), team.slice(1));
+  assert.deepEqual(team, ["karai_guide", "crew_chief", "wind_watcher", "wave_watcher", "sky_watcher", "light_keeper", "boat_checker", "kit_packer", "sea_forecaster", "safety_watch", "harbour_scout", "drift_watcher", "family_helper"]);
+  const crew = holds("crew_chief"); assert.equal(crew.length, 8); assert.ok(crew.every((x) => team.includes(x)));
+  assert.deepEqual([...holds("karai_guide").filter((x) => !x.startsWith("website_")), ...crew].filter((x, i, all) => all.indexOf(x) === i).sort(), team.slice(1).sort());
+  // The lookouts only read, and each names a duty the page knows.
+  for (const name of crew) assert.ok(holds(name).every((x) => page[x.replace("website_", "")].effect === "read"), name);
+  const { DUTIES } = await import("../js/duties.js"), duties = network.tools.filter((a) => a.tools?.includes("website_crew_report")).map((a) => /Your duty is "(\w+)"/.exec(a.instructions)[1]);
+  assert.deepEqual(duties.sort(), [...DUTIES].sort());
 });

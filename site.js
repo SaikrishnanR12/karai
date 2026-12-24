@@ -40,6 +40,7 @@ export class AssistantMount {
       booted.engine.onConsent = AssistantMount.consent;
       // With no key, Karai's own helper answers, so nobody has to set anything up first.
       App.page.helper = new Helper(App.page, AssistantMount.needsKey(booted.engine));
+      App.page.crew?.follow(booted.engine);
       status.hidden = true;
       return booted.engine;
     } catch (error) {

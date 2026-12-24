@@ -102,11 +102,11 @@ export const Reads = {
   },
 
   /** Where the forecast wind and current would carry the boat if its engine stopped at one moment of the trip. */
-  async engineStops(args) {
-    const o = await open(args);
+  async engineStops(args, page = null) {
+    const o = page || (await open(args));
     if (!o.ok) return o;
     if (typeof o.place.out !== "number") return { ok: false, field: "place", reason: "This needs a listed harbour, because it has to know which way the coast faces." };
-    const { clock, place, trip, forecast } = o, leave = clock.read(args.leave), back = clock.readAfter(leave, args.back), said = args.time === undefined ? undefined : clock.readAfter(leave - 1, args.time);
+    const { clock, place, trip, forecast } = o, leave = page ? trip.leave : clock.read(args.leave), back = page ? trip.back : clock.readAfter(leave, args.back), said = args.time === undefined ? undefined : clock.readAfter(leave - 1, args.time);
     // At the very start or end the boat is at the harbour, and there is nothing to drift. Agents send those times when nobody named one.
     const time = said === undefined || said === leave || said === back ? (leave + back) / 2 : said;
     if (leave === null || back === null || time === null || !(back > leave)) return { ok: false, reason: "Give the times as YYYY-MM-DDTHH:MM in the harbour's local time, with back after leave." };

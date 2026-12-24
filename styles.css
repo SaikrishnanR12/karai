@@ -103,6 +103,41 @@ figcaption { font-size: .88rem; color: var(--soft); margin-top: .3rem; }
 .is-storm .storm-note, .no-sea .no-sea-note { display: block; }
 .no-sea .sea { visibility: hidden; }
 
+/* ---- The crew of agents ---- */
+.crew-invite { grid-area: sea; align-self: end; justify-self: end; display: none; margin: 0 .8rem .8rem; padding: 1.1rem 1.3rem 1.2rem; background: var(--navy); border-top: 5px solid var(--white); max-width: 31rem; z-index: 2; }
+.is-asking:not(.crew-on) .crew-invite { display: block; } .is-asking .caption { display: none; }
+.crew-invite h2 { font-size: 1.7rem; font-weight: 800; line-height: 1.14; text-wrap: balance; } .crew-invite p { margin: .5rem 0 .9rem; color: #d3e1f0; }
+.crew-watch, .crew-open { background: var(--white); color: var(--on); border: 0; font-weight: 700; padding: .62rem 1rem .54rem; } .crew-watch:hover, .crew-open:hover { background: #d9e9fb; }
+.answer .crew-open { margin-top: .7rem; background: var(--on); color: var(--white); } .answer .crew-open:hover { background: var(--lift); }
+.crew { grid-area: sea; z-index: 3; overflow-y: auto; padding: .9rem 1.2rem 1rem; background: rgb(6 23 48 / .94); scrollbar-width: thin; scrollbar-color: var(--edge) transparent; display: flex; flex-direction: column; }
+.crew-on .ask, .crew-on .talk, .crew-on .caption, .crew-on .storm-note { display: none; }
+.crew header { display: flex; align-items: center; gap: .8rem; } .crew header .quiet { margin-left: auto; } .crew h2 { font-size: 1.5rem; font-weight: 800; line-height: 1.2; }
+.crew-badge { font-weight: 700; font-size: .88rem; padding: .16rem .55rem .1rem; border-radius: 3px; background: var(--go); color: var(--on); } .crew-badge[data-kind="recorded"] { background: var(--care); } .crew-badge:empty { display: none; }
+.crew-note { color: var(--soft); font-size: .92rem; line-height: 1.35; max-width: 78ch; margin-top: .25rem; } .crew-note:empty { display: none; }
+.crew-choice { margin-top: 1rem; max-width: 34rem; } .crew-choice button { margin: .8rem .5rem 0 0; } .crew-choice button:not(.quiet) { background: var(--white); color: var(--on); font-weight: 700; }
+.crew-field { position: relative; margin-top: .8rem; display: grid; gap: 1.5rem; }
+.crew-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.crew-lines path { fill: none; stroke: var(--edge); stroke-width: 2; } .crew-lines path:not([data-state="spoke"]) { stroke: var(--white); stroke-dasharray: 5 7; animation: flow .7s linear infinite; }
+.crew-lines path[data-state="spoke"] { stroke: var(--go); }
+@keyframes flow { to { stroke-dashoffset: -12; } }
+.crew ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; position: relative; }
+.crew-lead { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); column-gap: 3.2rem !important; } .crew-look { grid-template-columns: repeat(4, minmax(0, 1fr)); } .crew-call { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.crew li { background: var(--lift); border-left: 5px solid var(--edge); padding: .5rem .7rem .5rem; min-height: 5.6rem; min-width: 0; transition: background .25s; }
+.crew-call li { min-height: 0; } .crew li strong { font-size: 1.05rem; line-height: 1.2; margin-right: .45rem; } .crew li small { color: var(--soft); font-size: .84rem; }
+.crew li p { font-size: .92rem; line-height: 1.32; margin-top: .22rem; }
+.crew li[data-state="idle"] { background: var(--navy); } .crew li[data-state="idle"] p { color: var(--soft); }
+.crew li:is([data-state="asked"], [data-state="working"], [data-state="reading"]) { background: #1f5088; border-color: var(--white); }
+.crew li[data-level="go"] { border-color: var(--go); } .crew li[data-level="care"] { border-color: var(--care); } .crew li[data-level="stay"] { border-color: var(--stay); } .crew li[data-state="failed"] p { color: var(--care); }
+.crew-lead li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+.crew li[data-refused] p, #agent-app .ns-msg.refused { text-decoration: line-through; opacity: .7; }
+#agent-app .guard { background: var(--stay); color: var(--white); font-weight: 700; padding: .7rem .9rem .6rem; margin: 0; }
+.crew-now { margin-top: .5rem; font-weight: 600; } .crew-now:empty { display: none; } .crew-verdict { margin-top: .7rem; }
+.crew li p::first-letter { text-transform: uppercase; }
+.crew-verdict:not([hidden]) { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .8rem; padding: .7rem 1rem .6rem; background: var(--lift); font-weight: 600; } .crew-verdict strong { font-size: 1.7rem; font-weight: 800; line-height: 1; }
+.crew-verdict[data-level="go"] { background: var(--go); color: var(--on); } .crew-verdict[data-level="care"] { background: var(--care); color: var(--on); } .crew-verdict[data-level="stay"] { background: var(--stay); color: var(--white); } .crew-verdict button { margin-left: auto; background: var(--white); color: var(--on); border: 0; }
+@media (min-width: 761px) { .agents-open .crew, .agents-open .crew-invite { margin-right: 430px; } .agents-open .crew-look { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 761px) and (max-width: 1180px) { .crew-look { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 /* ---- The next days ---- */
 .timeline { grid-area: time; position: relative; background: var(--deep); border-top: 5px solid var(--white); min-width: 0; user-select: none; touch-action: pan-y; }
 .timeline svg { display: block; width: 100%; height: 100%; }
@@ -273,6 +308,9 @@ html[lang="ta"] .is-asking .begin h2 { font-size: 1.6rem; line-height: 1.3; }
   .sea-foot, .caption { margin: 0; border-radius: 0; max-width: none; background: var(--deep); padding: .6rem 1.25rem .7rem; font-size: .95rem; }
   .caption strong { font-size: 1.05rem; }
   .storm-note, .no-sea-note { position: static; margin: 0; border-radius: 0; font-size: .95rem; padding-inline: 1.25rem; }
+  .crew { position: fixed; inset: 0; z-index: 6; padding: .9rem 1rem 6rem; background: var(--deep); } .crew-on .card .sos-open { z-index: 7; }
+  .crew-look, .crew-lead { grid-template-columns: minmax(0, 1fr); } .crew-call { grid-template-columns: minmax(0, 1fr); } .crew-lines { display: none; } .crew li { min-height: 0; } .crew-field { gap: .8rem; }
+  .crew-invite { margin: 0; max-width: none; padding: 1rem 1.25rem; }
   .timeline { height: 150px; }
   .card > header { position: static; padding-block: 0; }
   .card .sos-open { position: fixed; right: .8rem; bottom: .8rem; z-index: 5; font-size: 1.35rem; padding: .8rem 1.3rem .7rem; box-shadow: 0 0 0 3px var(--deep); }
