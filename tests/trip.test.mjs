@@ -114,7 +114,22 @@ test("shared checks answer other sites with numbers and a warning", async (t) =>
 test("an agent may say tomorrow, and the site works out the date", () => {
   const c = new Trip().clock, now = c.read("2026-12-24T23:30");
   assert.equal(c.local(c.read("tomorrow 04:00", now)), "2026-12-25T04:00"); assert.equal(c.local(c.read("Today 23:45", now)), "2026-12-24T23:45");
-  for (const bad of ["tomorrow", "tomorrow 25:00", "tomorrow 4am", "someday 04:00"]) assert.equal(c.read(bad, now), null, bad);
+  for (const [said, is] of [["tomorrow 4am", "2026-12-25T04:00"], ["tomorrow at 4:30 p.m.", "2026-12-25T16:30"], ["9 am", "2026-12-25T09:00"], ["23:45", "2026-12-24T23:45"], ["12 am", "2026-12-25T00:00"], ["tomorrow noon", "2026-12-25T12:00"]]) assert.equal(c.local(c.read(said, now)), is, said);
+  for (const bad of ["tomorrow", "tomorrow 25:00", "9", "13 pm", "0 am", "9:75", "someday 04:00", ""]) assert.equal(c.read(bad, now), null, bad);
+});
+
+test("back at noon means the noon after the boat leaves", async (t) => {
+  const c = new Trip().clock, now = c.read("2026-12-24T18:45"), leave = c.read("tomorrow 05:00", now), back = (x) => c.local(c.readAfter(leave, x, now));
+  assert.equal(back("today 12:00"), "2026-12-25T12:00"); assert.equal(back("12:00"), "2026-12-25T12:00"); assert.equal(back("tomorrow 12:00"), "2026-12-25T12:00");
+  assert.equal(back("today 03:00"), "2026-12-26T03:00"); assert.equal(back("2026-12-24T12:00"), "2026-12-24T12:00", "a full date is never changed");
+  assert.equal(back("noon"), "2026-12-25T12:00"); assert.equal(back("4 am"), "2026-12-26T04:00");
+  for (const bad of ["today 25:00", "later", ""]) assert.equal(c.readAfter(leave, bad, now), null, bad);
+  service(t); const trip = new Trip(); await trip.load?.(trip.place, trip.plan);
+  const set = await trip.set({ place: "chennai", leave: "tomorrow 05:00", back: "today 12:00" });
+  assert.equal(set.ok, true, set.reason); assert.equal(trip.plan.back - trip.plan.leave, 7 * 3600);
+  const drift = await Reads.engineStops({ place: "chennai", leave: "tomorrow 05:00", back: "today 12:00", time: "9 am" });
+  assert.equal(drift.ok, true, drift.reason); assert.equal(drift.engine_stops_at.slice(11), "09:00");
+  for (const time of ["tomorrow 05:00", "12:00", undefined]) { const d = await Reads.engineStops({ place: "chennai", leave: "tomorrow 05:00", back: "12:00", time }); assert.equal(d.engine_stops_at.slice(11), "08:30"); assert.ok(d.km_from_shore_then > 1); }
 });
 
 test("the harbour scout checks the same trip next door", async (t) => {

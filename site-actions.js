@@ -28,6 +28,7 @@ function mixed(args) {
 
 class SiteActions {
   static registerActions(actions) {
+    let refused = "";
     actions.register({
       name: "get_trip",
       description: "Read this page: the time now at the harbour, the trip, the answer with every reason, which hour the 3D sea is showing, and whether a past cyclone is being replayed. Call it before answering about the trip on the page, and again in each turn that needs it: the visitor can also change the page.",
@@ -40,7 +41,13 @@ class SiteActions {
       description: "Put the visitor's trip on the page and check it. Call it when they say where, when or in what boat they want to go. Send everything in one call, and leave out what they did not say. Moving only the start keeps the length of the trip. Can be undone. Returns the answer with every reason, or ok false with a reason and no change.",
       effect: "write",
       inputSchema: { type: "object", additionalProperties: false, properties: { ...placeSchema(), leave: timeSchema("When the boat leaves."), back: timeSchema("When it is back."), ...rangeSchema() } },
-      execute: async (args) => { await App.page.ready; return App.page.change(args); },
+      execute: async (args) => {
+        await App.page.ready;
+        const result = await App.page.change(args), sent = JSON.stringify(args), again = sent === refused;
+        refused = result?.ok === false ? sent : "";
+        // A model can send the same refused values until its steps run out, and then never answer.
+        return again && refused ? { ...result, reason: `${result.reason} These same values were refused before. Do not call this again: tell the visitor what is missing.` } : result;
+      },
     });
     actions.register({
       name: "undo_change",

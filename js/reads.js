@@ -37,8 +37,8 @@ export function placeSchema() {
     longitude: { type: "number", minimum: -180, maximum: 180, description: "Degrees east, at sea. Only without place." },
   };
 }
-export const rangeSchema = () => Object.fromEntries(Object.entries(RANGES).map(([k, r]) => [k, { type: "number", minimum: r.min, maximum: r.max, description: r.text }]));
-export const timeSchema = (text) => ({ type: "string", minLength: 11, maxLength: 16, description: `${text} Harbour's local time: "today 16:00", "tomorrow 04:00", or a date such as 2026-12-24T04:00.` });
+export const rangeSchema = () => Object.fromEntries(Object.entries(RANGES).map(([k, r]) => [k, { type: "number", minimum: r.min, maximum: r.max, description: `${r.text} Leave it out unless the person said it.` }]));
+export const timeSchema = (text) => ({ type: "string", minLength: 1, maxLength: 24, description: `${text} Harbour's local time: "tomorrow 04:00", "today 16:00", "9 am", or a date such as 2026-12-24T04:00.` });
 
 export function placeFrom({ place, latitude, longitude }) {
   if (place !== undefined) return PLACES[place] || null;
@@ -106,7 +106,9 @@ export const Reads = {
     const o = await open(args);
     if (!o.ok) return o;
     if (typeof o.place.out !== "number") return { ok: false, field: "place", reason: "This needs a listed harbour, because it has to know which way the coast faces." };
-    const { clock, place, trip, forecast } = o, leave = clock.read(args.leave), back = clock.read(args.back), time = args.time === undefined ? (leave + back) / 2 : clock.read(args.time);
+    const { clock, place, trip, forecast } = o, leave = clock.read(args.leave), back = clock.readAfter(leave, args.back), said = args.time === undefined ? undefined : clock.readAfter(leave - 1, args.time);
+    // At the very start or end the boat is at the harbour, and there is nothing to drift. Agents send those times when nobody named one.
+    const time = said === undefined || said === leave || said === back ? (leave + back) / 2 : said;
     if (leave === null || back === null || time === null || !(back > leave)) return { ok: false, reason: "Give the times as YYYY-MM-DDTHH:MM in the harbour's local time, with back after leave." };
     if (time < leave || time > back) return { ok: false, field: "time", reason: "That moment is outside the trip." };
     const at = onTheWay(place, trip, leave, back, time), last = forecast.hours.at(-1).time;
@@ -128,7 +130,7 @@ export const Reads = {
   async check(args) {
     const o = await open(args);
     if (!o.ok) return o;
-    const leave = o.clock.read(args.leave), back = o.clock.read(args.back);
+    const leave = o.clock.read(args.leave), back = o.clock.readAfter(leave, args.back);
     if (leave === null || back === null) return { ok: false, field: leave === null ? "leave" : "back", reason: "Give both times as today HH:MM, tomorrow HH:MM or YYYY-MM-DDTHH:MM, in the harbour's local time." };
     if (leave < Date.now() / 1000 - 3600) return { ok: false, field: "leave", reason: `That time has passed. It is now ${o.clock.local(Date.now() / 1000)} there.` };
     return { values_used: { ...o.used, leave: o.clock.local(leave), back: o.clock.local(back) }, ...forAgents(checkTrip(o.forecast, { ...o.trip, leave, back }), o.clock, { place: o.place, plan: { leave, back }, now: Date.now() / 1000 }) };
@@ -171,7 +173,7 @@ export const Reads = {
     name: "if_engine_stops",
     description: "Estimate where the forecast wind and current would carry the boat if its engine stopped at one moment of the trip, 3, 6 and 12 hours later, and whether that is toward the shore or out to sea. For planning only. Changes nothing and tells nobody. Never call it when an engine has really stopped: that is an emergency.",
     effect: "read",
-    inputSchema: { type: "object", additionalProperties: false, required: ["leave", "back"], properties: { ...placeSchema(), leave: timeSchema("When the boat leaves."), back: timeSchema("When it is back."), time: timeSchema("The moment the engine stops. The middle of the trip if left out."), ...rangeSchema() } },
+    inputSchema: { type: "object", additionalProperties: false, required: ["leave", "back"], properties: { ...placeSchema(), leave: timeSchema("When the boat leaves."), back: timeSchema("When it is back."), time: timeSchema("The moment the engine stops. Leave it out unless the person named one: then it is the middle of the trip."), ...rangeSchema() } },
     execute: (args) => Reads.engineStops(args),
   }),
 };

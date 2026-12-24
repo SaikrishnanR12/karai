@@ -1,6 +1,6 @@
 // Keeps the page itself on the phone, so SOS opens with no internet. The newest version always wins
 // when there is a connection. Forecasts are never kept: an old sea must not look like today's.
-const KEEP = "karai-8";
+const KEEP = "karai-9";
 const CORE = ["./", "styles.css", "site.js", "favicon.svg", "family.html", "carry.html", "js/alarm.js", "js/app.js", "js/ask.js", "js/carry.js", "js/checks.js", "js/clock.js", "js/drift.js", "js/family.js", "js/forecast.js", "js/helper.js", "js/places.js", "js/reads.js", "js/sea-view.js", "js/sos.js", "js/signal.js", "js/lib/qrcode.js", "js/timeline.js", "js/trip.js", "js/voice.js", "js/words.js", "fonts/anek-tamil-latin-wdth-normal.woff2", "fonts/anek-tamil-tamil-wdth-normal.woff2"];
 
 self.addEventListener("install", (event) => { self.skipWaiting(); event.waitUntil(caches.open(KEEP).then((kept) => kept.addAll(CORE))); });

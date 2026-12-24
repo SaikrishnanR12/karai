@@ -71,8 +71,8 @@ export class Trip {
     }
     if (plan.boat_width > plan.boat_length * 0.6) return { ok: false, code: "too_wide", field: "boat_width", reason: "The boat is too wide for its length. Check both numbers." };
     const read = (v) => (typeof v === "number" ? v : this.clock.read(v)), long = plan.back - plan.leave;
-    if (changes.leave !== undefined) { plan.leave = read(changes.leave); if (plan.leave === null) return { ok: false, field: "leave", reason: "Give the time as YYYY-MM-DDTHH:MM." }; plan.back = plan.leave + long; }
-    if (changes.back !== undefined) { plan.back = read(changes.back); if (plan.back === null) return { ok: false, field: "back", reason: "Give the time as YYYY-MM-DDTHH:MM." }; }
+    if (changes.leave !== undefined) { plan.leave = read(changes.leave); if (plan.leave === null) return { ok: false, field: "leave", reason: "Give the time as today HH:MM, tomorrow HH:MM or YYYY-MM-DDTHH:MM." }; plan.back = plan.leave + long; }
+    if (changes.back !== undefined) { plan.back = typeof changes.back === "number" ? changes.back : this.clock.readAfter(plan.leave, changes.back); if (plan.back === null) return { ok: false, field: "back", reason: "Give the time as today HH:MM, tomorrow HH:MM or YYYY-MM-DDTHH:MM." }; }
     if (plan.back <= plan.leave) return { ok: false, code: "order", field: "back", reason: "The time back must be after the time out." };
     if (plan.back - plan.leave > 48 * 3600) return { ok: false, code: "too_long", field: "back", reason: "Karai checks trips of up to two days." };
     if (changes.leave !== undefined && plan.leave < this.now() - 3600) return this.passed();
