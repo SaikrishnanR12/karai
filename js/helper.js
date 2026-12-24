@@ -92,7 +92,7 @@ export class Helper {
     this.page = page; this.needsKey = needsKey;
     this.root = document.querySelector("#agent-app"); this.input = document.querySelector("#ns-input"); this.button = document.querySelector("#ns-send"); this.list = document.querySelector("#ns-msgs");
     if (!this.input || !this.button || !this.list) return;
-    const mine = (event) => { if (!this.own) { if (inDanger(this.input.value)) page.openSos(); return; } event.preventDefault(); event.stopImmediatePropagation(); this.answer(this.input.value); };
+    const mine = (event) => { if (!this.own) { if (this.input.value.trim()) { page.danger = inDanger(this.input.value); if (page.danger) page.openSos(); } return; } event.preventDefault(); event.stopImmediatePropagation(); this.answer(this.input.value); };
     // In danger, the page opens SOS itself at once. The agents may take a while to say so.
     // Capture on the parent, so this runs before the runtime's own listeners.
     this.root.addEventListener("click", (e) => { if (e.target === this.button) mine(e); }, true);

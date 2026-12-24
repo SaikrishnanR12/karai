@@ -93,7 +93,8 @@ class SiteActions {
     });
     const live = (read) => async (args) => { await App.page.ready; return trip().storm ? { ok: false, reason: "The page is replaying a past cyclone. Go back to today's sea first." } : App.page.asking && args.leave === undefined ? { ok: false, reason: "There is no trip on the page yet. Give the place and both times." } : read(mixed(args)); };
     actions.register(withTrip(Reads.harboursDefinition(), live(Reads.harbours)));
-    actions.register(withTrip(Reads.engineDefinition(), live(Reads.engineStops)));
+    const drift = live(Reads.engineStops);
+    actions.register(withTrip(Reads.engineDefinition(), async (args) => (App.page.danger ? { ok: false, reason: "The person says this is happening now. Give no drift estimate.", tell_the_visitor: App.page.openSos().tell_the_visitor } : drift(args))));
     actions.register(withTrip(Reads.checkDefinition(), async (args) => { await App.page.ready; return trip().storm ? { ok: false, reason: "The page is replaying a past cyclone. Read it with website_get_trip." } : Reads.check(mixed(args)); }));
     actions.register(withTrip(Reads.timesDefinition(), async (args) => {
       await App.page.ready;

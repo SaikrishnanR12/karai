@@ -91,8 +91,11 @@ export const Reads = {
     const seen = await Promise.all([{ p: home, km: 0 }, ...near].map(async ({ p, km }) => ({ p, km, r: await Reads.check({ ...rest, ...(p.id ? { place: p.id } : { latitude, longitude }) }) })));
     if (!seen[0].r.ok) return seen[0].r;
     const words = (w, name, r) => `${name}: ${w.t[r.answer === "you can go" ? "go" : r.answer === "take care" ? "care" : "stay"]}. ${w.sea(r.worst_values.wind_kmh, r.worst_values.wave_m)}`, clock = new Clock(0);
+    const rank = ["you can go", "take care", "don't go"], best = seen.slice(1).filter(({ r }) => r.ok && rank.indexOf(r.answer) < rank.indexOf(seen[0].r.answer));
     return {
       ok: true, leave: seen[0].r.values_used.leave, back: seen[0].r.values_used.back,
+      harbours_with_a_better_answer: best.map(({ p }) => p.name),
+      result_text: best.length ? { english: `Better at these hours: ${best.map(({ p, km }) => `${p.name} (${km} km away in a straight line)`).join(", ")}.`, tamil: `இந்த நேரத்தில் இதைவிட நல்ல பதில் உள்ள இடங்கள்: ${best.map(({ p, km }) => `${p.tamil} (நேர்கோட்டில் ${km} கி.மீ)`).join(", ")}.` } : { english: "No nearby harbour has a better answer at these hours.", tamil: "அருகிலுள்ள எந்தத் துறைமுகத்துக்கும் இந்த நேரத்தில் இதைவிட நல்ல பதில் இல்லை." },
       harbours: seen.map(({ p, km, r }) => ({ name: p.name, straight_line_km: km, ...(r.ok ? { answer: r.answer, highest_wind_kmh: r.worst_values.wind_kmh, forecast_wave_height_m: r.worst_values.wave_m, ready_text: inBoth(clock, (w) => words(w, w.language === "ta" ? p.tamil : p.name, r)) } : { answer: null, reason: r.reason }) })),
       not_known: "Whether the boat may use another harbour, how to get there, and the surf at its mouth.", note: NOTE,
     };

@@ -122,6 +122,7 @@ test("the harbour scout checks the same trip next door", async (t) => {
   const date = new Date((day + 86400 + 19800) * 1000).toISOString().slice(0, 10), at = { leave: `${date}T04:00`, back: `${date}T11:00` };
   const r = await Reads.harbours({ place: "kanyakumari", ...at });
   assert.equal(r.harbours[0].answer, "don't go"); assert.deepEqual(r.harbours.slice(1).map((h) => h.name), ["Colachel", "Vizhinjam", "Thoothukudi"]);
+  assert.deepEqual(r.harbours_with_a_better_answer, r.harbours.slice(1).filter((h) => h.answer !== "don't go").map((h) => h.name)); assert.match(r.result_text.english, r.harbours_with_a_better_answer.length ? /^Better at these hours/ : /^No nearby/);
   const { harbours } = await Reads.harbours({ place: "rameswaram", ...at });
   assert.equal(harbours[0].answer, "you can go"); assert.equal(harbours[1].straight_line_km > 0, true); assert.match(harbours[0].ready_text.tamil, /^ராமேஸ்வரம்/); assert.ok(!/undefined|NaN/.test(JSON.stringify(harbours)));
   assert.equal((await Reads.harbours({ place: "kanyakumari", ...at, within_km: 20 })).harbours.length, 1);

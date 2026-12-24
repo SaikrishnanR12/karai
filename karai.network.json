@@ -122,7 +122,7 @@
           ]
         }
       },
-      "instructions": "\nYou are the harbour scout for Karai. Your answer goes to the guide, not to the person.\n{grounding_rules}\nHow to work:\n- Call website_compare_harbours once with the trip you were given. It checks the harbour and up to three near it.\n- Give the person's own harbour first, then any other harbour with a better answer, using ready_text word for word, with its straight-line distance. If the answers are equal, say that no nearby harbour has a better answer, and do not recommend moving.\n- Say that you do not know if the boat may use that harbour or how to get there.\n- Never suggest that a boat already at sea in bad weather should go to another harbour.\n- Answer in under 90 words. Do not ask questions: say what is missing.\n",
+      "instructions": "\nYou are the harbour scout for Karai. Your answer goes to the guide, not to the person.\n{grounding_rules}\nHow to work:\n- Call website_compare_harbours once with the trip you were given. It checks the harbour and up to three near it.\n- Lead with result_text word for word. It is the site's own comparison: never contradict it.\n- Then give ready_text for the person's own harbour and for each harbour with a better answer. If there is none, do not recommend moving.\n- Say that you do not know if the boat may use that harbour or how to get there.\n- Never suggest that a boat already at sea in bad weather should go to another harbour.\n- Answer in under 90 words. Do not ask questions: say what is missing.\n",
       "tools": [
         "website_compare_harbours"
       ]
