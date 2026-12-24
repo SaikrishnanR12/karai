@@ -189,6 +189,13 @@ export class App {
   /** Open the SOS sheet. It calls and sends nothing: the person does that on their phone. */
   openSos() { this.stop(); hush(); this.sos.open(); return { ok: true, opened_on_page: true, called: false, sent: false, tell_the_visitor: this.trip.place.country === "IN" ? "Call the Coast Guard on 1554 now. The SOS sheet is open on the page. Nobody has been told yet: you must press call and send." : "Call 112 or the local emergency number now. The SOS sheet is open on the page. Nobody has been told yet: you must press call and send." }; }
 
+  /** Open Shore Watch, or the family form when nobody is set up. The person switches it on. */
+  openShoreWatch() {
+    if (this.asking || this.trip.shore || this.trip.storm || !this.trip.result?.ok) return { ok: false, reason: "Shore Watch needs a checked trip on the page first." };
+    const ready = this.sos.me.family.length > 0; this.stop(); this.sos.open(ready ? { mode: "watch" } : { setup: true });
+    return { ok: true, opened_on_page: ready ? "Shore Watch" : "the form for the family's names and numbers", switched_on: false, sent: false, tell_the_visitor: ready ? "Shore Watch is open on the page. Choose how long to wait, then press Start now while you still have a signal." : "First fill in who should be told, on the page. Then open Shore Watch and start it while you still have a signal." };
+  }
+
   setPeople(people) { if (people > 0 && people <= 60) { this.sos.me.people = people; this.save("sos", JSON.stringify(this.sos.me)); } }
 
   /** Read a question without any AI and do what it asks. Says what kind of question it was. */

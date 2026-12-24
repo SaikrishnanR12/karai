@@ -18,6 +18,8 @@
         "நாளை ராமேஸ்வரத்தில் இருந்து 6 மணி நேரம் போக நல்ல நேரம் எது?",
         "What is the strongest reason not to go?",
         "Show me the sea when it is at its worst.",
+        "Is a harbour near me better tomorrow morning?",
+        "If my engine stops, where will the sea take me?",
         "What would you have said during the November cyclone?",
         "Make a link for my family. My name is Murugan."
       ]
@@ -84,7 +86,10 @@
       "open_sos",
       "set_language",
       "check_trip",
-      "find_good_times"
+      "find_good_times",
+      "compare_harbours",
+      "if_engine_stops",
+      "open_shore_watch"
     ]
   }
 }

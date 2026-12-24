@@ -26,7 +26,7 @@ It is an [open agentic website](https://github.com/cognizant-ai-labs/agentic-web
 - **Treats silence as the alarm.** Before leaving, the boat switches on Shore Watch. If nobody presses "I am back" by the time they set, the family's phones sound the siren by themselves, even if the boat's phone is dead, drowned or far out of range. [How it works](#when-there-is-no-signal).
 - **Sounds an alarm on the family's phones.** Each person opens their own link once. After that, one press in SOS sounds a siren, shows where the boat is, and tells the boat who has seen it. The Android app opens a red screen over the lock screen at full volume. This needs the relay below.
 - **Shows what changed.** After a question, or a move of the time bar, every value that changed blinks without disappearing. The chat opens only when someone asks for the detailed review.
-- **Answers with nothing to set up.** Karai's own helper answers in the chat with no AI, no account and no cost. People with an AI account can hand the chat to the three agents.
+- **Answers with nothing to set up.** Karai's own helper answers in the chat with no AI, no account and no cost. People with an AI account can hand the chat to the six agents.
 
 ## The agents
 
@@ -35,6 +35,9 @@ It is an [open agentic website](https://github.com/cognizant-ai-labs/agentic-web
 | `karai_guide` | Talks to the person and works the page. Opens SOS at once if someone may be in danger | The trip on the page. Changes to it can be undone |
 | `sea_forecaster` | Finds better times and compares trips | Nothing |
 | `safety_watch` | Checks the trip again without being told the guide's answer | Nothing |
+| `harbour_scout` | Checks the same trip from up to three harbours nearby | Nothing |
+| `drift_watcher` | Estimates where the wind and current would carry the boat if its engine stopped | Nothing |
+| `family_helper` | Opens a shore link or Shore Watch for the person to send or start | Opens a window on the page. It sends and switches on nothing |
 
 **The answer never comes from AI.** It comes from fixed rules in `js/checks.js`. Agents can explain it, but no action lets them change it. Every result also carries the site's own sentences in both languages, because in testing a small model wrote broken Tamil on its own.
 
@@ -46,7 +49,7 @@ Add this to an agent's `tools`, and `https://saikrishnanr12.github.io` to `allow
 https://saikrishnanr12.github.io/karai/karai
 ```
 
-Any site can use two read-only checks, `check_trip` and `find_good_times`. A fishing cooperative, a harbour or a news site can answer its own visitors with them. They take a listed harbour or any position at sea, and cannot see or change a visitor's trip here.
+Any site can use four read-only checks: `check_trip`, `find_good_times`, `compare_harbours` and `if_engine_stops`. A fishing cooperative, a harbour or a news site can answer its own visitors with them. They take a listed harbour or any position at sea, and cannot see or change a visitor's trip here.
 
 ## The rules
 

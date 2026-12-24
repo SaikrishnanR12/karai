@@ -65,10 +65,10 @@ class SiteActions {
     });
     actions.register({
       name: "make_shore_link",
-      description: "Make a link to this trip for someone waiting on shore, and show it on the page. It sends nothing: the visitor sends the link. Call it only when they ask to share the trip or to have someone watch for them.",
+      description: "Make a link to this trip for someone waiting on shore, and show it on the page. It sends nothing: the visitor sends the link. The link only shows the trip and the expected return time. It never alerts anyone. Call it only when they ask to share the trip. If the family must be alerted when the boat is late, use open_shore_watch.",
       effect: "write",
       inputSchema: { type: "object", additionalProperties: false, properties: { name: { type: "string", maxLength: 40, description: "The name the visitor gave for the link. Leave it out if they gave none." } } },
-      execute: async (args) => { await App.page.ready; return App.page.makeShoreLink(args); },
+      execute: async (args) => { await App.page.ready; const made = await App.page.makeShoreLink(args); return made?.ok === false ? made : { ...made, alerts_the_family: false, tell_the_visitor: "The link is on the page. Send it yourself. It shows your trip and when you should be back, but it does not alert anyone. For an alarm if you are late, use Shore Watch." }; },
     });
     actions.register({
       name: "open_sos",
@@ -84,6 +84,16 @@ class SiteActions {
       inputSchema: { type: "object", additionalProperties: false, required: ["language"], properties: { language: { type: "string", enum: ["ta", "en"], description: "ta for Tamil, en for English." } } },
       execute: ({ language }) => App.page.setLanguage(language),
     });
+    actions.register({
+      name: "open_shore_watch",
+      description: "Open Shore Watch on the page, where the visitor can choose that the family's phones sound an alarm by themselves if the boat is not back in time. If no family is set up yet, it opens that form instead. Use it when the person asks how the family would know if they do not come back, or will be past the phone signal. It switches nothing on and sends nothing: the visitor does that. It never returns the family's names or numbers.",
+      effect: "write",
+      inputSchema: empty,
+      execute: async () => { await App.page.ready; return App.page.openShoreWatch(); },
+    });
+    const live = (read) => async (args) => { await App.page.ready; return trip().storm ? { ok: false, reason: "The page is replaying a past cyclone. Go back to today's sea first." } : App.page.asking && args.leave === undefined ? { ok: false, reason: "There is no trip on the page yet. Give the place and both times." } : read(mixed(args)); };
+    actions.register(withTrip(Reads.harboursDefinition(), live(Reads.harbours)));
+    actions.register(withTrip(Reads.engineDefinition(), live(Reads.engineStops)));
     actions.register(withTrip(Reads.checkDefinition(), async (args) => { await App.page.ready; return trip().storm ? { ok: false, reason: "The page is replaying a past cyclone. Read it with website_get_trip." } : Reads.check(mixed(args)); }));
     actions.register(withTrip(Reads.timesDefinition(), async (args) => {
       await App.page.ready;

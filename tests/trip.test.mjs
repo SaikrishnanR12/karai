@@ -111,14 +111,49 @@ test("shared checks answer other sites with numbers and a warning", async (t) =>
   assert.equal((await Reads.check({ place: "chennai", leave: "2020-01-01T04:00", back: "2020-01-01T09:00" })).ok, false);
 });
 
+test("an agent may say tomorrow, and the site works out the date", () => {
+  const c = new Trip().clock, now = c.read("2026-12-24T23:30");
+  assert.equal(c.local(c.read("tomorrow 04:00", now)), "2026-12-25T04:00"); assert.equal(c.local(c.read("Today 23:45", now)), "2026-12-24T23:45");
+  for (const bad of ["tomorrow", "tomorrow 25:00", "tomorrow 4am", "someday 04:00"]) assert.equal(c.read(bad, now), null, bad);
+});
+
+test("the harbour scout checks the same trip next door", async (t) => {
+  service(t, (time, latitude) => (latitude < 9 ? 45 : 12));
+  const date = new Date((day + 86400 + 19800) * 1000).toISOString().slice(0, 10), at = { leave: `${date}T04:00`, back: `${date}T11:00` };
+  const r = await Reads.harbours({ place: "kanyakumari", ...at });
+  assert.equal(r.harbours[0].answer, "don't go"); assert.deepEqual(r.harbours.slice(1).map((h) => h.name), ["Colachel", "Vizhinjam", "Thoothukudi"]);
+  const { harbours } = await Reads.harbours({ place: "rameswaram", ...at });
+  assert.equal(harbours[0].answer, "you can go"); assert.equal(harbours[1].straight_line_km > 0, true); assert.match(harbours[0].ready_text.tamil, /^ராமேஸ்வரம்/); assert.ok(!/undefined|NaN/.test(JSON.stringify(harbours)));
+  assert.equal((await Reads.harbours({ place: "kanyakumari", ...at, within_km: 20 })).harbours.length, 1);
+  assert.equal((await Reads.harbours(at)).ok, false);
+});
+
+test("the drift watcher says which way the sea would carry a dead engine", async (t) => {
+  let from = 270;
+  const real = service(t, () => 25), fetched = globalThis.fetch;
+  t.mock.method(globalThis, "fetch", async (url) => { const a = await fetched(url); return { ...a, json: async () => { const j = await a.json(); for (const k of Object.keys(j.hourly || {})) if (k.startsWith("wind_direction")) j.hourly[k] = j.hourly[k].map(() => from); return j; } }; });
+  const date = new Date((day + 86400 + 19800) * 1000).toISOString().slice(0, 10), at = { leave: `${date}T04:00`, back: `${date}T11:00` };
+  const out = await Reads.engineStops({ place: "mahabalipuram", ...at });
+  assert.equal(out.sea_carries_the_boat, "farther out to sea"); assert.equal(out.km_from_shore_then, 15); assert.equal(out.engine_stops_at, `${date}T07:30`);
+  assert.deepEqual(out.after.map((a) => a.hours), [3, 6, 12]); assert.ok(out.after[2].about_km_from_shore > out.after[0].about_km_from_shore);
+  from = 95; const home = await Reads.engineStops({ place: "cuddalore", ...at });
+  assert.equal(home.sea_carries_the_boat, "toward the shore"); assert.match(home.ready_text.tamil, /கரையை நோக்கி/); assert.ok(!/undefined|NaN/.test(JSON.stringify(home)));
+  assert.equal((await Reads.engineStops({ place: "cuddalore", ...at, time: `${date}T20:00` })).field, "time");
+  assert.equal((await Reads.engineStops({ latitude: 12, longitude: 81, ...at })).ok, false); assert.ok(real.length);
+});
+
 test("the manifest, the network and the page offer the same actions", async () => {
   const manifest = await read("agent-manifest.json"), network = await read("karai.network.json"), page = collect(registerPage), shared = collect(registerBridge);
   assert.deepEqual(Object.keys(page).sort(), [...manifest.actions.agentTools].sort());
   const used = new Set(network.tools.flatMap((a) => (a.instructions ? a.tools : [])).filter((x) => x.startsWith("website_")));
   assert.deepEqual([...used].sort(), manifest.actions.agentTools.map((n) => `website_${n}`).sort());
   for (const a of [...Object.values(page), ...Object.values(shared)]) checkSchema(a.inputSchema);
-  assert.deepEqual(Object.keys(shared).sort(), ["check_trip", "find_good_times"]);
+  assert.deepEqual(Object.keys(shared).sort(), ["check_trip", "compare_harbours", "find_good_times", "if_engine_stops"]);
   assert.ok(Object.values(shared).every((a) => a.effect === "read"));
   const holds = (name) => network.tools.find((a) => a.name === name).tools;
-  for (const name of ["safety_watch", "sea_forecaster"]) assert.ok(holds(name).every((x) => page[x.replace("website_", "")].effect === "read"), name);
+  for (const name of ["safety_watch", "sea_forecaster", "harbour_scout", "drift_watcher"]) assert.ok(holds(name).every((x) => page[x.replace("website_", "")].effect === "read"), name);
+  // Every agent has its own work, and the guide can reach each one.
+  const team = network.tools.filter((a) => a.instructions).map((a) => a.name);
+  assert.deepEqual(team, ["karai_guide", "sea_forecaster", "safety_watch", "harbour_scout", "drift_watcher", "family_helper"]);
+  assert.deepEqual(holds("karai_guide").filter((x) => !x.startsWith("website_")), team.slice(1));
 });

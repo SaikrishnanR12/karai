@@ -1,12 +1,13 @@
 /**
- * The two answers this site gives to anyone: its own agents, and agents on other websites.
+ * The answers this site gives to anyone: its own agents, and agents on other websites.
  * They take a place and a trip, read the forecast, and return numbers. They never see a page.
  */
-import { PLACES, outAt } from "./places.js";
+import { PLACES, distanceKm, outAt } from "./places.js";
 import { Clock } from "./clock.js";
 import { loadForecast } from "./forecast.js";
 import { checkTrip, findWindows, HIGHEST } from "./checks.js";
 import { Words } from "./words.js";
+import { searchAreas } from "./drift.js";
 
 export const RANGES = Object.freeze({
   boat_length: { min: 3, max: 15, text: "Boat length in metres." },
@@ -37,7 +38,7 @@ export function placeSchema() {
   };
 }
 export const rangeSchema = () => Object.fromEntries(Object.entries(RANGES).map(([k, r]) => [k, { type: "number", minimum: r.min, maximum: r.max, description: r.text }]));
-export const timeSchema = (text) => ({ type: "string", minLength: 16, maxLength: 16, description: `${text} Harbour's local time, such as 2026-12-24T04:00.` });
+export const timeSchema = (text) => ({ type: "string", minLength: 11, maxLength: 16, description: `${text} Harbour's local time: "today 16:00", "tomorrow 04:00", or a date such as 2026-12-24T04:00.` });
 
 export function placeFrom({ place, latitude, longitude }) {
   if (place !== undefined) return PLACES[place] || null;
@@ -73,14 +74,61 @@ async function open(args) {
   return { ok: true, place, forecast, clock, trip, used: { place: place.name, ...boat, forecast_read_at: clock.local(forecast.read) } };
 }
 
+/** Where the plan puts the boat at a moment: going out, over the nets, or on the way home. */
+function onTheWay(place, { distance, speed }, leave, back, time) {
+  const ride = Math.min((distance / speed) * 3600, (back - leave) / 2), far = distance * Math.max(0, Math.min((time - leave) / ride, (back - time) / ride, 1));
+  return { ...outAt(place, far), metres: 500, time, far };
+}
+const apart = (a, b) => Math.abs((((a - b) % 360) + 540) % 360 - 180);
+
 export const Reads = {
+  /** The same trip from this harbour and the three nearest ones on the list. */
+  async harbours({ within_km = 250, ...args }) {
+    const home = placeFrom(args);
+    if (!home) return { ok: false, field: "place", reason: "Give a listed place, or both a latitude and a longitude at sea." };
+    const { place, latitude, longitude, ...rest } = args;
+    const near = Object.values(PLACES).filter((p) => p.id !== home.id).map((p) => ({ p, km: Math.round(distanceKm(home, p)) })).filter((x) => x.km <= within_km).sort((a, b) => a.km - b.km).slice(0, 3);
+    const seen = await Promise.all([{ p: home, km: 0 }, ...near].map(async ({ p, km }) => ({ p, km, r: await Reads.check({ ...rest, ...(p.id ? { place: p.id } : { latitude, longitude }) }) })));
+    if (!seen[0].r.ok) return seen[0].r;
+    const words = (w, name, r) => `${name}: ${w.t[r.answer === "you can go" ? "go" : r.answer === "take care" ? "care" : "stay"]}. ${w.sea(r.worst_values.wind_kmh, r.worst_values.wave_m)}`, clock = new Clock(0);
+    return {
+      ok: true, leave: seen[0].r.values_used.leave, back: seen[0].r.values_used.back,
+      harbours: seen.map(({ p, km, r }) => ({ name: p.name, straight_line_km: km, ...(r.ok ? { answer: r.answer, highest_wind_kmh: r.worst_values.wind_kmh, forecast_wave_height_m: r.worst_values.wave_m, ready_text: inBoth(clock, (w) => words(w, w.language === "ta" ? p.tamil : p.name, r)) } : { answer: null, reason: r.reason }) })),
+      not_known: "Whether the boat may use another harbour, how to get there, and the surf at its mouth.", note: NOTE,
+    };
+  },
+
+  /** Where the forecast wind and current would carry the boat if its engine stopped at one moment of the trip. */
+  async engineStops(args) {
+    const o = await open(args);
+    if (!o.ok) return o;
+    if (typeof o.place.out !== "number") return { ok: false, field: "place", reason: "This needs a listed harbour, because it has to know which way the coast faces." };
+    const { clock, place, trip, forecast } = o, leave = clock.read(args.leave), back = clock.read(args.back), time = args.time === undefined ? (leave + back) / 2 : clock.read(args.time);
+    if (leave === null || back === null || time === null || !(back > leave)) return { ok: false, reason: "Give the times as YYYY-MM-DDTHH:MM in the harbour's local time, with back after leave." };
+    if (time < leave || time > back) return { ok: false, field: "time", reason: "That moment is outside the trip." };
+    const at = onTheWay(place, trip, leave, back, time), last = forecast.hours.at(-1).time;
+    const areas = searchAreas({ hours: forecast.hours, trip: { place, leave, back, distance: trip.distance, speed: trip.speed }, known: at, times: [3, 6, 12].map((h) => time + h * 3600).filter((t) => t <= last) });
+    if (!areas.length) return { ok: false, reason: "The forecast does not reach far enough past that time." };
+    const off = (a) => a.km * Math.cos((apart(a.bearing, place.out) * Math.PI) / 180), later = areas.at(-1), moved = off(later) - at.far;
+    const way = later.ashore >= 0.5 || moved < -2 ? "toward the shore" : moved > 2 ? "farther out to sea" : "along the coast or hardly at all", hours = Math.round((later.at - time) / 3600), km = Math.round(Math.max(0, off(later)));
+    return {
+      ok: true, engine_stops_at: clock.local(time), km_from_shore_then: Math.round(at.far), sea_carries_the_boat: way,
+      after: areas.map((a) => ({ hours: Math.round((a.at - time) / 3600), about_km_from_shore: Math.round(Math.max(0, off(a))), within_km_of_that_point: Math.round(a.within), chance_already_ashore_percent: Math.round(a.ashore * 100) })),
+      ready_text: {
+        english: `If the engine stops at ${new Words("en", clock).hour(time)}, about ${Math.round(at.far)} km out, the wind and current would carry the boat ${way}. After ${hours} hours it would be about ${km} km from the shore. This is an estimate.`,
+        tamil: `${new Words("ta", clock).hour(time)} மணிக்குக் கரையிலிருந்து சுமார் ${Math.round(at.far)} கி.மீ தூரத்தில் இயந்திரம் நின்றால், காற்றும் நீரோட்டமும் ${{ "toward the shore": "படகைக் கரையை நோக்கிக்", "farther out to sea": "படகை இன்னும் ஆழ்கடலுக்குள்", "along the coast or hardly at all": "படகைக் கரையோரமாக அல்லது மிகக் குறைவாகக்" }[way]} கொண்டு செல்லும். ${hours} மணி நேரத்துக்குப் பிறகு கரையிலிருந்து சுமார் ${km} கி.மீ தூரத்தில் இருக்கும். இது ஒரு மதிப்பீடு.`,
+      },
+      method: "300 imagined boats, using measured drift rates of small open boats. The coast is taken as a straight line. It has not been compared with a real case.",
+    };
+  },
+
   async check(args) {
     const o = await open(args);
     if (!o.ok) return o;
     const leave = o.clock.read(args.leave), back = o.clock.read(args.back);
-    if (leave === null || back === null) return { ok: false, field: leave === null ? "leave" : "back", reason: "Give both times as YYYY-MM-DDTHH:MM in the harbour's local time." };
+    if (leave === null || back === null) return { ok: false, field: leave === null ? "leave" : "back", reason: "Give both times as today HH:MM, tomorrow HH:MM or YYYY-MM-DDTHH:MM, in the harbour's local time." };
     if (leave < Date.now() / 1000 - 3600) return { ok: false, field: "leave", reason: `That time has passed. It is now ${o.clock.local(Date.now() / 1000)} there.` };
-    return { values_used: { ...o.used, leave: args.leave, back: args.back }, ...forAgents(checkTrip(o.forecast, { ...o.trip, leave, back }), o.clock, { place: o.place, plan: { leave, back }, now: Date.now() / 1000 }) };
+    return { values_used: { ...o.used, leave: o.clock.local(leave), back: o.clock.local(back) }, ...forAgents(checkTrip(o.forecast, { ...o.trip, leave, back }), o.clock, { place: o.place, plan: { leave, back }, now: Date.now() / 1000 }) };
   },
 
   async times(args) {
@@ -106,6 +154,22 @@ export const Reads = {
     effect: "read",
     inputSchema: { type: "object", additionalProperties: false, required: ["trip_hours"], properties: { ...placeSchema(), trip_hours: { type: "number", minimum: 1, maximum: 24, description: "How long the trip takes, in hours." }, earliest: timeSchema("Do not leave before this."), latest: timeSchema("Do not leave after this."), daylight_only: { type: "boolean", description: "True to stay out of the dark." }, ...rangeSchema() } },
     execute: (args) => Reads.times(args),
+  }),
+
+  harboursDefinition: () => ({
+    name: "compare_harbours",
+    description: "Check the same trip from a harbour and from up to three listed harbours near it, and return each answer with its highest wind and waves. Changes nothing. Call it when someone asks whether another harbour is better, or where the sea is calmer at the same hours. Distances are straight lines, not a route.",
+    effect: "read",
+    inputSchema: { type: "object", additionalProperties: false, required: ["leave", "back"], properties: { ...placeSchema(), leave: timeSchema("When the boat leaves."), back: timeSchema("When it is back."), within_km: { type: "number", minimum: 20, maximum: 400, description: "How far away another harbour may be. 250 if left out." }, ...rangeSchema() } },
+    execute: (args) => Reads.harbours(args),
+  }),
+
+  engineDefinition: () => ({
+    name: "if_engine_stops",
+    description: "Estimate where the forecast wind and current would carry the boat if its engine stopped at one moment of the trip, 3, 6 and 12 hours later, and whether that is toward the shore or out to sea. For planning only. Changes nothing and tells nobody. Never call it when an engine has really stopped: that is an emergency.",
+    effect: "read",
+    inputSchema: { type: "object", additionalProperties: false, required: ["leave", "back"], properties: { ...placeSchema(), leave: timeSchema("When the boat leaves."), back: timeSchema("When it is back."), time: timeSchema("The moment the engine stops. The middle of the trip if left out."), ...rangeSchema() } },
+    execute: (args) => Reads.engineStops(args),
   }),
 };
 

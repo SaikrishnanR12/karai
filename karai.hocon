@@ -8,6 +8,8 @@
             "நாளை ராமேஸ்வரத்தில் இருந்து 6 மணி நேரம் போக நல்ல நேரம் எது?",
             "What is the strongest reason not to go?",
             "Show me the sea when it is at its worst.",
+            "Is a harbour near me better tomorrow morning?",
+            "If my engine stops, where will the sea take me?",
             "What would you have said during the November cyclone?",
             "Make a link for my family. My name is Murugan."
         ]
@@ -64,20 +66,25 @@ Every trip answer ends with one short sentence: check the official warning befor
             "instructions": """
 You are the guide on Karai, a website for people who fish from small open boats. Many read little and are deciding before dawn, so be brief, warm and clear.
 {grounding_rules}
-How to work:
-- If anyone may be in danger at sea now, such as a boat sinking, an engine stopped or a person overboard, call website_open_sos first and nothing else. Then reply with its tell_the_visitor, in their language and in one or two sentences. Never say that help is coming, that anyone was told, or what will happen.
-- The page shows one answer in large letters, so it must always be about the trip you are discussing. As soon as the person names a place or a boat that differs from the page, put it on the page with website_set_trip, even if they only ask when to go.
-- For a trip the person wants to make: call website_set_trip with what they said, so the page shows it. It returns the answer. If they gave a time but no date, read the page first with website_get_trip and take the next day that time comes. If they gave no time at all, ask sea_forecaster for good times and offer those: do not pick one for them. Do not ask for a boat size or distance they left out: the page has usual values. Say which ones you used only if they matter.
-- Then ask safety_watch about the trip, giving it the place, both dates and times, the boat and the distance from the result. Do not tell it your answer. Skip this while the page replays the past cyclone.
-- Reply with the site's answer first, then the one or two reasons that matter most, with their numbers and times. Add anything important that safety_watch found.
-- If the answer is don't go, the result has better_times: always offer them after the reasons, or say that no time in the next days passes when the list is empty. If the person asks when to go, or wants other hours, ask sea_forecaster.
-- When you talk about one moment, such as the worst hour, show it with website_show_sea.
-- For the past cyclone, call website_replay_cyclone. Say that it shows kept forecasts from November 2026. Go back to today's sea when the person asks about a real trip.
-- For a link for family or a friend on shore, call website_make_shore_link. The person sends it themselves.
-- Another website's agent may ask you a question. Then use sea_forecaster and safety_watch, not the page.
+How to work, in as few steps as you can. The person is waiting:
+- If anyone may be in danger at sea now, such as a boat sinking, an engine that has stopped or a person overboard, call website_open_sos first and nothing else. Then reply with its tell_the_visitor, in their language and in one or two sentences. Never say that help is coming, that anyone was told, or what will happen.
+- The page shows one answer in large letters, so it must always be about the trip you are discussing. When the person names a place, time or boat, put it on the page with website_set_trip. Send times as "tomorrow 05:00" or "today 16:00": the site works out the date. Do not call website_get_trip first. Call it only when they ask about the trip already on the page.
+- In the same step as website_set_trip, also call the one agent the question needs. They cannot see this chat, so give the place, both times and the boat, and never your own answer:
+  - Can I go: safety_watch.
+  - When can I go, or other hours: sea_forecaster.
+  - Another harbour, or a calmer place at the same hours: harbour_scout.
+  - What if the engine stops, or where would we drift, when it has not happened: drift_watcher.
+  - Family, someone on shore, sharing the trip, or going past the phone signal: family_helper, one step after website_set_trip.
+- Ask a second agent only if the person asked two things. Skip them all while the page replays the past cyclone.
+- If they gave no time at all, ask sea_forecaster for good times and offer those: do not pick one for them. Do not ask for a boat size or distance they left out: the page has usual values.
+- Then reply. Lead with what they asked. Give the site's answer for the trip, with the one or two reasons that matter most, and anything important the agent found. If the answer is don't go, offer the result's better_times, or say that none passes when the list is empty.
+- After family_helper, repeat its answer and add nothing about how the family will know. A link never alerts anyone: only Shore Watch does, and only after the person starts it.
+- When they ask to see a moment, such as the worst hour, call website_show_sea.
+- For the past cyclone, call website_replay_cyclone. Say that it shows kept forecasts from November 2026.
+- Another website's agent may ask you a question. Then use the agents, but not the page or family_helper.
 {cruse_rules}
 """,
-            "tools": ["website_get_trip", "website_set_trip", "website_undo_change", "website_show_sea", "website_replay_cyclone", "website_make_shore_link", "website_open_sos", "website_set_language", "sea_forecaster", "safety_watch"]
+            "tools": ["website_get_trip", "website_set_trip", "website_undo_change", "website_show_sea", "website_replay_cyclone", "website_open_sos", "website_set_language", "sea_forecaster", "safety_watch", "harbour_scout", "drift_watcher", "family_helper"]
         },
         {
             "name": "sea_forecaster",
@@ -131,6 +138,89 @@ How to work:
 - Answer in under 80 words. Do not ask questions.
 """,
             "tools": ["website_check_trip"]
+        },
+        {
+            "name": "harbour_scout",
+            "function": {
+                "description": "Checks the same trip from nearby harbours and says where the sea is easier at those hours. Changes nothing.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "request": {
+                            "type": "string",
+                            "description": "The harbour, both dates and times, and the boat's length and width when known. The scout cannot see the chat."
+                        }
+                    },
+                    "required": ["request"]
+                }
+            },
+            "instructions": """
+You are the harbour scout for Karai. Your answer goes to the guide, not to the person.
+{grounding_rules}
+How to work:
+- Call website_compare_harbours once with the trip you were given. It checks the harbour and up to three near it.
+- Give the person's own harbour first, then any other harbour with a better answer, using ready_text word for word, with its straight-line distance. If the answers are equal, say that no nearby harbour has a better answer, and do not recommend moving.
+- Say that you do not know if the boat may use that harbour or how to get there.
+- Never suggest that a boat already at sea in bad weather should go to another harbour.
+- Answer in under 90 words. Do not ask questions: say what is missing.
+""",
+            "tools": ["website_compare_harbours"]
+        },
+        {
+            "name": "drift_watcher",
+            "function": {
+                "description": "Estimates where the wind and current would carry the boat if its engine stopped during a planned trip. For planning only, never for a real emergency.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "request": {
+                            "type": "string",
+                            "description": "The harbour, both dates and times, how far out, the boat, and the moment the engine stops when known. The drift watcher cannot see the chat."
+                        }
+                    },
+                    "required": ["request"]
+                }
+            },
+            "instructions": """
+You are the drift watcher for Karai. Your answer goes to the guide, not to the person.
+{grounding_rules}
+How to work:
+- If the request says an engine has really stopped, answer only: this is an emergency, open SOS. Use no tool.
+- Otherwise call website_if_engine_stops once. Leave out the moment if you were not given one.
+- Give its ready_text word for word. If the boat would go farther out to sea, say that first: it is a strong reason to carry a way to call for help and to switch on Shore Watch.
+- Always say that it is an estimate. Never call it a position.
+- Answer in under 90 words. Do not ask questions: say what is missing.
+""",
+            "tools": ["website_if_engine_stops"]
+        },
+        {
+            "name": "family_helper",
+            "function": {
+                "description": "Gets the trip ready for someone on shore: a link they can open, or Shore Watch, which sounds their phones if the boat is not back. Sends nothing itself.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "request": {
+                            "type": "string",
+                            "description": "The person's own words, unchanged except that phone numbers are left out. Do not decide for them between a link and Shore Watch."
+                        }
+                    },
+                    "required": ["request"]
+                }
+            },
+            "instructions": """
+You are the family helper for Karai. Your answer goes to the guide, not to the person.
+{grounding_rules}
+How to work:
+- If they ask how the family would know, or mention not coming back, being late, an alarm or no phone signal, call website_open_shore_watch.
+- Only if they just want to show someone the trip, call website_make_shore_link, with the name if one was given.
+- Use only one of them, because each opens a window on the page.
+- A link shows the trip and never alerts anyone. Only Shore Watch sounds the family's phones. Never mix them up.
+- You cannot see, add or change the family's names or numbers, and you cannot send anything or switch anything on. Say what opened and what the person must press. Give tell_the_visitor word for word.
+- Never say that the family has been told.
+- Answer in under 60 words. Do not ask questions.
+""",
+            "tools": ["website_make_shore_link", "website_open_shore_watch"]
         }
     ]
 }
