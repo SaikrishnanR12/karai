@@ -3,6 +3,7 @@
  * trace events, so nothing here is acted. A recorded run plays the same events back for visitors with no AI account.
  */
 import { DUTIES, judge, report } from "./duties.js";
+import { Reads } from "./reads.js";
 
 const RECORDED = new URL("../data/crew-murasu.json", import.meta.url);
 /** Who is on the crew. `reads` is the page result that belongs to a lookout, so the board can show its level. */
@@ -32,7 +33,7 @@ const SAY = {
     about: (x) => `The crew looked at: ${x}`, moved: "You changed the trip", old: (x) => `These reports are for ${x}. They do not fit the trip on the page now.`, newer: "The forecast has changed since these reports.", re_ask: "Ask the crew about this trip", back: "Show the recorded trip again", stricter: (x) => `The agents are more careful: “${x}”. Read their reasons before you decide.`, none: "The crew gave no verdict of its own.", silent: "No lookout reported, so do not use the guide's words.",
     guard: { silent: "Do not use the answer above. No lookout reported, so it does not come from the forecast.", bolder: "Do not use the answer above. It is less careful than the wind and wave limits." },
     note: (d, m) => `A real run, recorded on ${d} with the AI model ${m}. The agents looked at the forecasts kept from Cyclone Murasu, 2 November 2026. Long waits are shortened.`,
-    no_key: "The agents need an AI account to look at your own trip. You can watch a recorded run now, or add your key in the chat.", see: "Watch the recorded run", key: "Add my key",
+    yours: "Your trip", by_site: (x) => `The lookouts checked your trip: ${x}.`, no_ai: "No AI is connected here, so these are the lookouts' own checks of the forecast, in the site's words. Connect AI and the agents will talk it over.", needs_ai: "Speaks when AI is connected.", mine: "Back to my trip", own: "All eight lookouts checked your trip.", no_drift: "Needs a harbour from the list, to know which way the coast faces.", see: "Watch the recorded run", key: "Add my key",
     prompt: (x) => `Call the whole crew now for the trip on the page: ${x}. What do they find?`, no_file: "The recorded run could not be loaded. Check your connection.",
   },
   ta: {
@@ -44,7 +45,7 @@ const SAY = {
     about: (x) => `குழு பார்த்த பயணம்: ${x}`, moved: "பயணத்தை மாற்றிவிட்டீர்கள்", old: (x) => `இந்தத் தகவல்கள் ${x} பயணத்துக்கானவை. இப்போது பக்கத்தில் உள்ள பயணத்துக்குப் பொருந்தாது.`, newer: "இந்தத் தகவல்களுக்குப் பிறகு கணிப்பு மாறிவிட்டது.", re_ask: "இந்தப் பயணத்தைக் குழுவிடம் கேள்", back: "பதிவான பயணத்தை மீண்டும் காட்டு", differ: (x) => `குழு “${x}” என்றது. அளவுகளைப் பின்பற்றுங்கள்.`, stricter: (x) => `உதவியாளர்கள் அதிகக் கவனமாக இருக்கிறார்கள்: “${x}”. முடிவு செய்யும் முன் காரணங்களைப் படியுங்கள்.`, none: "குழு தனியாக முடிவு சொல்லவில்லை.", silent: "காவலர் யாரும் தகவல் தரவில்லை. வழிகாட்டி சொன்னதைப் பயன்படுத்த வேண்டாம்.",
     guard: { silent: "மேலே உள்ள பதிலைப் பயன்படுத்த வேண்டாம். காவலர் யாரும் தகவல் தரவில்லை. அது கணிப்பிலிருந்து வந்ததல்ல.", bolder: "மேலே உள்ள பதிலைப் பயன்படுத்த வேண்டாம். அது தளத்தின் நிலையான விதிகளைவிடக் கவனக்குறைவானது." },
     note: (d, m) => `உண்மையான பதிவு: ${d}, AI மாதிரி ${m}. 2026 நவம்பர் 2, முராசு புயலின் கணிப்புகளைப் பார்த்தார்கள். நீண்ட காத்திருப்புகள் சுருக்கப்பட்டுள்ளன.`,
-    no_key: "உங்கள் பயணத்தைப் பார்க்க உதவியாளர்களுக்கு AI கணக்கு தேவை. இப்போது ஒரு பதிவைப் பார்க்கலாம், அல்லது உரையாடலில் உங்கள் சாவியைச் சேர்க்கலாம்.", see: "பதிவைப் பாருங்கள்", key: "என் சாவியைச் சேர்",
+    yours: "உங்கள் பயணம்", by_site: (x) => `காவலர்கள் உங்கள் பயணத்தைப் பார்த்தார்கள்: ${x}.`, no_ai: "இங்கே AI இணைக்கப்படவில்லை. இவை கணிப்பிலிருந்து காவலர்கள் செய்த சரிபார்ப்புகள், தளத்தின் சொற்களில். AI-ஐ இணைத்தால் உதவியாளர்கள் கலந்து பேசுவார்கள்.", needs_ai: "AI இணைக்கப்பட்டால் பேசும்.", mine: "என் பயணத்துக்குத் திரும்பு", own: "எட்டுக் காவலர்களும் உங்கள் பயணத்தைப் பார்த்தார்கள்.", no_drift: "கரை எந்தப் பக்கம் என்று தெரிய, பட்டியலில் உள்ள துறைமுகம் தேவை.", see: "பதிவைப் பாருங்கள்", key: "என் சாவியைச் சேர்",
     prompt: (x) => `பக்கத்தில் உள்ள பயணத்துக்கு இப்போது முழுக் குழுவையும் கேள்: ${x}. அவர்கள் என்ன காண்கிறார்கள்?`, no_file: "பதிவைப் படிக்க முடியவில்லை. இணைய இணைப்பைப் பாருங்கள்.",
   },
 };
@@ -114,7 +115,7 @@ export class Crew {
 
   build() {
     const head = make("header"); this.title = make("h2"); this.title.id = "crew-title"; this.badge = make("span", "crew-badge"); this.shut = make("button", "quiet"); this.shut.type = "button";
-    this.shut.addEventListener("click", () => this.open(false)); head.append(this.title, this.badge, this.shut);
+    this.shut.addEventListener("click", () => { if (this.recorded && this.borrowed) this.mine(); else this.open(false); }); head.append(this.title, this.badge, this.shut);
     this.note = make("p", "crew-note"); this.topic = make("p", "crew-topic"); this.now = make("p", "crew-now"); this.now.setAttribute("role", "status");
     this.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); this.svg.setAttribute("class", "crew-lines"); this.svg.setAttribute("aria-hidden", "true");
     this.field = make("div", "crew-field"); this.field.append(this.svg);
@@ -139,13 +140,14 @@ export class Crew {
     if (!this.root) return;
     const t = this.t, ta = this.page.words.language === "ta";
     if (this.recorded && this.kept) this.note.textContent = t.note(this.kept.recorded_on, this.kept.model);
-    this.title.textContent = t.title; this.shut.textContent = t.close; this.badge.textContent = this.recorded ? t.recorded : t.live; this.badge.dataset.kind = this.recorded ? "recorded" : "live";
+    this.title.textContent = t.title; this.shut.textContent = t.close; this.badge.textContent = this.recorded ? t.recorded : this.bySite ? t.yours : t.live; this.badge.dataset.kind = this.recorded ? "recorded" : "live";
     for (const b of document.querySelectorAll(".crew-open")) b.textContent = t.ask;
     for (const b of document.querySelectorAll(".crew-watch")) b.textContent = t.watch;
     for (const m of this.members.values()) { m.name.textContent = ta ? m.ta : m.en; m.job.textContent = CREW.find((x) => x.id === m.id).job[ta ? 1 : 0]; m.said.textContent = m.text || (m.state === "spoke" ? "" : t[m.state]); }
   }
 
   clear() {
+    this.bySite = false; this.root.classList.remove("by-site");
     this.subject = null; this.last = null; this.root.classList.remove("is-old"); this.topic.textContent = "";
     this.log = []; this.began = performance.now(); this.links = []; this.verdict.hidden = true; this.choice.hidden = true; this.field.hidden = false; this.steps.results.clear();
     for (const m of this.members.values()) { m.state = "idle"; m.text = ""; m.li.dataset.state = "idle"; delete m.li.dataset.level; m.li.removeAttribute("data-refused"); }
@@ -215,17 +217,17 @@ export class Crew {
     if (this.page.asking) { this.open(false); this.clear(); return; }
     const now = this.present(), t = this.t, words = this.page.words.t;
     if (!now) return;
+    if (this.bySite) { if (!this.root.hidden) this.checks(); return; }
     const moved = now.trip !== this.subject.trip, old = moved || now.rule !== this.subject.rule;
     if (old) this.playing?.stop();
     this.root.classList.toggle("is-old", old); this.topic.textContent = old ? "" : t.about(this.tell(this.subject));
     const button = (text, run) => { const b = make("button", "", text); b.type = "button"; b.addEventListener("click", run); return b; };
     if (old) {
-      const keyed = this.page.helper && !this.page.helper.needsKey;
-      this.verdict.replaceChildren(make("strong", "", moved ? t.moved : t.newer), make("span", "", moved ? t.old(this.tell(this.subject)) : ""), keyed ? button(t.re_ask, () => this.ask()) : this.recorded ? button(t.back, () => this.play()) : "");
+      this.verdict.replaceChildren(make("strong", "", moved ? t.moved : t.newer), make("span", "", moved ? t.old(this.tell(this.subject)) : ""), button(t.re_ask, () => this.ask()), this.recorded ? button(t.back, () => this.play()) : "");
       this.verdict.dataset.level = "old"; this.verdict.hidden = false; this.say("");
     } else if (this.last) {
       const { rule, kind, said } = this.last;
-      this.verdict.replaceChildren(make("span", "", t.rules), make("strong", "", words[rule]), make("span", "", { same: t.same, none: t.none, silent: t.silent, stricter: t.stricter(words[said]) }[kind] || t.differ(words[said])), this.recorded && !this.playing ? button(t.again, () => this.play()) : kind === "silent" ? button(t.re_ask, () => this.ask()) : "", make("small", "", t.why));
+      this.verdict.replaceChildren(make("span", "", t.rules), make("strong", "", words[rule]), make("span", "", { same: t.same, none: t.none, silent: t.silent, stricter: t.stricter(words[said]) }[kind] || t.differ(words[said])), this.recorded && !this.playing ? button(this.borrowed ? t.mine : t.again, () => (this.borrowed ? this.mine() : this.play())) : kind === "silent" ? button(t.re_ask, () => this.ask()) : "", make("small", "", t.why));
       this.verdict.dataset.level = rule; this.verdict.hidden = false;
     } else this.verdict.hidden = true;
   }
@@ -251,19 +253,42 @@ export class Crew {
     }));
   }
 
-  /** Ask the real agents about the trip on the page, or offer the recording when there is no key. */
+  /** The whole crew on the trip on the page: the real agents when AI is connected, or else the lookouts' own checks. */
   async ask() {
     this.playing?.stop();
     if (this.page.asking || !this.page.trip.result?.ok) return this.play();
     this.recorded = false; this.note.textContent = ""; this.open(true); this.clear();
-    if (!this.page.helper || this.page.helper.needsKey) {
-      const see = make("button", "", this.t.see), key = make("button", "quiet", this.t.key); see.type = key.type = "button";
-      see.addEventListener("click", () => this.play()); key.addEventListener("click", () => { this.open(false); this.page.agents(true, { typing: false }); const who = document.querySelector("#who-answers"); if (who) { who.open = true; document.querySelector('[name="helper"][value="agents"]')?.click(); who.scrollIntoView(); } });
-      this.badge.textContent = ""; this.badge.dataset.kind = ""; this.field.hidden = true; this.choice.replaceChildren(make("p", "", this.t.no_key), see, key); this.choice.hidden = false; this.say("");
-      return;
-    }
+    if (!this.page.helper || this.page.helper.needsKey) { this.checks(); return; }
     this.say(this.t.asking); this.wanted = true; this.page.helper.send(this.t.prompt(this.tell(this.present())));
   }
+
+  /** Every lookout's own check of this trip, with no AI. It says so, and the two who only talk stay silent. */
+  checks() {
+    const { trip, words } = this.page, t = this.t, language = words.language === "ta" ? "tamil" : "english";
+    this.clear(); this.recorded = false; this.bySite = true; this.root.classList.add("by-site"); this.subject = this.present();
+    const facts = { result: trip.result, plan: trip.plan, point: trip.forecast.point, clock: trip.clock };
+    for (const m of this.members.values()) {
+      if (m.part === "lead") { m.text = t.needs_ai; continue; }
+      if (m.part !== "look") continue;
+      const check = m.reads === "check" ? this.page.getState().check : null;
+      const r = check || (m.reads === "drift" ? Reads.drift({ ok: true, clock: trip.clock, place: trip.place, trip: trip.full(), forecast: trip.forecast }) : report(m.reads, facts));
+      m.state = r.ok ? "spoke" : "failed"; m.text = r.ready_text?.[language] || (m.reads === "drift" && r.field === "place" ? t.no_drift : ""); m.li.dataset.state = m.state;
+      const level = check ? LEVEL[check.answer] : r.level; if (level) m.li.dataset.level = level;
+    }
+    this.topic.textContent = t.by_site(this.tell(this.subject)); this.note.textContent = t.no_ai;
+    const looks = [...this.members.values()].filter((m) => m.part === "look"), told = looks.filter((m) => m.state === "spoke").length;
+    const rule = this.subject.rule, see = make("button", "quiet", t.see), key = make("button", "", t.key); see.type = key.type = "button";
+    see.addEventListener("click", () => this.play()); key.addEventListener("click", () => this.connect());
+    this.verdict.replaceChildren(make("span", "", t.rules), make("strong", "", words.t[rule]), make("span", "", told === looks.length ? t.own : t.count(told, looks.length)), key, see, make("small", "", t.why));
+    this.verdict.dataset.level = rule; this.verdict.hidden = false; this.say(""); this.labels(); this.lines();
+  }
+  /** Open the place in the chat where a visitor adds an AI key. */
+  connect() {
+    this.open(false); this.page.agents(true, { typing: false });
+    const who = document.querySelector("#who-answers"); if (who) { who.open = true; document.querySelector('[name="helper"][value="agents"]')?.click(); who.scrollIntoView(); }
+  }
+  /** Leave the recording and give the visitor their own trip back. */
+  async mine() { this.playing?.stop(); this.borrowed = false; this.open(false); this.recorded = false; this.clear(); if (this.page.trip.storm) await this.page.replay(false); }
 
   /** Play the recorded run, on the sea of that day. */
   async play() {
@@ -272,7 +297,8 @@ export class Crew {
     let kept; try { const answer = await fetch(RECORDED); if (!answer.ok) throw new Error(answer.status); kept = await answer.json(); } catch { if (on) { this.say(this.t.no_file); run.stop(); } return; }
     if (!on) return;
     this.kept = kept; this.labels();
-    if (!this.page.trip.storm) await this.page.replay(true);
+    // The visitor's own trip is only put aside, and comes back when they close this.
+    if (!this.page.trip.storm) { this.borrowed = !this.page.asking; await this.page.replay(true); }
     // The recorded words fit one trip and one boat, so put exactly those on the page.
     await this.page.trip.set(kept.trip);
     if (!on) return;

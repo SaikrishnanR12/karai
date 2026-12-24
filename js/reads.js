@@ -102,8 +102,10 @@ export const Reads = {
   },
 
   /** Where the forecast wind and current would carry the boat if its engine stopped at one moment of the trip. */
-  async engineStops(args, page = null) {
-    const o = page || (await open(args));
+  async engineStops(args, page = null) { return Reads.drift(page || (await open(args)), page ? null : args); },
+  /** The drift itself, from a forecast already read. With no values asked for, it is the trip as it stands. */
+  drift(o, args = null) {
+    const page = !args; args ||= {};
     if (!o.ok) return o;
     if (typeof o.place.out !== "number") return { ok: false, field: "place", reason: "This needs a listed harbour, because it has to know which way the coast faces." };
     const { clock, place, trip, forecast } = o, leave = page ? trip.leave : clock.read(args.leave), back = page ? trip.back : clock.readAfter(leave, args.back), said = args.time === undefined ? undefined : clock.readAfter(leave - 1, args.time);
