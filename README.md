@@ -26,7 +26,7 @@ It is an [open agentic website](https://github.com/cognizant-ai-labs/agentic-web
 - **Treats silence as the alarm.** Before leaving, the boat switches on Shore Watch. If nobody presses "I am back" by the time they set, the family's phones sound the siren by themselves, even if the boat's phone is dead, drowned or far out of range. [How it works](#when-there-is-no-signal).
 - **Sounds an alarm on the family's phones.** Each person opens their own link once. After that, one press in SOS sounds a siren, shows where the boat is, and tells the boat who has seen it. The Android app opens a red screen over the lock screen at full volume. This needs the relay below.
 - **Shows what changed.** After a question, or a move of the time bar, every value that changed blinks without disappearing. The chat opens only when someone asks for the detailed review.
-- **Shows its agents at work.** "Ask the whole crew" opens a board over the sea, where 13 agents light up as they are called and speak. With no AI account, "Watch the crew at work" plays back a real recorded run.
+- **Shows its agents at work.** "Ask the whole crew" opens a board over the sea, where 13 agents light up as they are called and speak. With no AI account, the same button shows all eight lookouts' own checks of your trip, marked as made without AI, and "Watch the crew at work" plays back a real recorded run.
 - **Answers with nothing to set up.** Karai's own helper answers in the chat with no AI, no account and no cost. People with an AI account can hand the chat to the crew.
 
 ## The crew
