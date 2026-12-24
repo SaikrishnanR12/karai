@@ -76,6 +76,9 @@ html[lang="ta"] .answer h2 { font-size: 2.65rem; line-height: 1.12; letter-spaci
 .reasons span { display: block; color: var(--soft); font-size: .97rem; line-height: 1.36; }
 
 figure svg { display: block; width: 100%; background: var(--deep); }
+/* A picture of the same sea stands in until the moving one is ready, so nobody waits in front of plain blue. */
+.is-asking .stage { background: #1c3f63 url("assets/sea.jpg") 50% 50% / cover no-repeat; }
+.is-asking #sea { background: none; opacity: 0; transition: opacity .9s; } .is-asking.sea-on #sea { opacity: 1; }
 figure .sea { fill: #2b6ca8; }
 figure .hull { fill: #1c50c4; stroke: var(--care); stroke-width: 2.5; }
 figure .rule { stroke: var(--soft); fill: none; stroke-width: 1.2; }
@@ -109,15 +112,17 @@ figcaption { font-size: .88rem; color: var(--soft); margin-top: .3rem; }
 .crew-invite h2 { font-size: 1.7rem; font-weight: 800; line-height: 1.14; text-wrap: balance; } .crew-invite p { margin: .5rem 0 .9rem; color: #d3e1f0; }
 .crew-watch, .crew-open { background: var(--white); color: var(--on); border: 0; font-weight: 700; padding: .62rem 1rem .54rem; } .crew-watch:hover, .crew-open:hover { background: #d9e9fb; }
 .answer .crew-open { margin-top: .7rem; background: var(--on); color: var(--white); } .answer .crew-open:hover { background: var(--lift); }
-.crew { grid-area: sea; z-index: 3; overflow-y: auto; padding: .9rem 1.2rem 1rem; background: rgb(6 23 48 / .94); scrollbar-width: thin; scrollbar-color: var(--edge) transparent; display: flex; flex-direction: column; }
+.crew { grid-area: sea; z-index: 3; overflow-y: auto; padding: .9rem 1.2rem 1rem; background: rgb(6 23 48 / .42); scrollbar-width: thin; scrollbar-color: var(--edge) transparent; display: flex; flex-direction: column; }
 .crew-on .ask, .crew-on .talk, .crew-on .caption, .crew-on .storm-note { display: none; }
+/* The sea keeps moving behind the board, so its words stand on solid ground. */
+.crew > :is(header, .crew-note, .crew-now, .crew-choice) { background: var(--deep); margin: 0; max-width: none; padding: .55rem .9rem .5rem; } .crew > :is(.crew-note, .crew-now) { padding-top: 0; }
 .crew header { display: flex; align-items: center; gap: .8rem; } .crew header .quiet { margin-left: auto; } .crew h2 { font-size: 1.5rem; font-weight: 800; line-height: 1.2; }
 .crew-badge { font-weight: 700; font-size: .88rem; padding: .16rem .55rem .1rem; border-radius: 3px; background: var(--go); color: var(--on); } .crew-badge[data-kind="recorded"] { background: var(--care); } .crew-badge:empty { display: none; }
-.crew-note { color: var(--soft); font-size: .92rem; line-height: 1.35; max-width: 78ch; margin-top: .25rem; } .crew-note:empty { display: none; }
-.crew-choice { margin-top: 1rem; max-width: 34rem; } .crew-choice button { margin: .8rem .5rem 0 0; } .crew-choice button:not(.quiet) { background: var(--white); color: var(--on); font-weight: 700; }
+.crew-note { color: var(--soft); font-size: .92rem; line-height: 1.35; } .crew-note:empty { display: none; }
+ .crew-choice button { margin: .8rem .5rem 0 0; } .crew-choice button:not(.quiet) { background: var(--white); color: var(--on); font-weight: 700; }
 .crew-field { position: relative; margin-top: .8rem; display: grid; gap: 1.5rem; }
 .crew-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.crew-lines path { fill: none; stroke: var(--edge); stroke-width: 2; } .crew-lines path:not([data-state="spoke"]) { stroke: var(--white); stroke-dasharray: 5 7; animation: flow .7s linear infinite; }
+.crew-lines path { fill: none; stroke: var(--edge); stroke-width: 2.5; } .crew-lines path:not([data-state="spoke"]) { stroke: var(--white); stroke-dasharray: 5 7; animation: flow .7s linear infinite; }
 .crew-lines path[data-state="spoke"] { stroke: var(--go); }
 @keyframes flow { to { stroke-dashoffset: -12; } }
 .crew ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; position: relative; }
@@ -131,7 +136,7 @@ figcaption { font-size: .88rem; color: var(--soft); margin-top: .3rem; }
 .crew-lead li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
 .crew li[data-refused] p, #agent-app .ns-msg.refused { text-decoration: line-through; opacity: .7; }
 #agent-app .guard { background: var(--stay); color: var(--white); font-weight: 700; padding: .7rem .9rem .6rem; margin: 0; }
-.crew-now { margin-top: .5rem; font-weight: 600; } .crew-now:empty { display: none; } .crew-verdict { margin-top: .7rem; }
+.crew-now { font-weight: 600; } .crew-now:empty { display: none; } 
 .crew li p::first-letter { text-transform: uppercase; }
 .crew-verdict:not([hidden]) { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .8rem; padding: .7rem 1rem .6rem; background: var(--lift); font-weight: 600; } .crew-verdict strong { font-size: 1.7rem; font-weight: 800; line-height: 1; }
 .crew-verdict[data-level="go"] { background: var(--go); color: var(--on); } .crew-verdict[data-level="care"] { background: var(--care); color: var(--on); } .crew-verdict[data-level="stay"] { background: var(--stay); color: var(--white); } .crew-verdict button { margin-left: auto; background: var(--white); color: var(--on); border: 0; }
@@ -302,7 +307,8 @@ html[lang="ta"] .is-asking .begin h2 { font-size: 1.6rem; line-height: 1.3; }
   .ask { position: absolute; inset: 0 0 auto; justify-self: stretch; margin: .5rem; width: auto; z-index: 4; }
   .ask button { padding-inline: .6rem; } .ask:has(.ask-reply:not(:empty)) ~ .talk { display: none; }
   .ask input { flex: 1 0 100%; } .ask button { flex: 1; }
-  .is-asking .sea { height: 27svh; min-height: 170px; }
+  .is-asking .sea { height: 27svh; min-height: 170px; } .is-asking .stage { background: none; }
+  .is-asking #sea { opacity: 1; background: #1c3f63 url("assets/sea.jpg") 72% 60% / cover no-repeat; }
   .is-asking .talk { top: calc(max(27svh, 170px) - 3rem); }
   .talk { position: absolute; top: 7.2rem; right: .5rem; margin: .3rem 0; padding: .4rem .8rem .34rem; z-index: 4; }
   .sea-foot, .caption { margin: 0; border-radius: 0; max-width: none; background: var(--deep); padding: .6rem 1.25rem .7rem; font-size: .95rem; }

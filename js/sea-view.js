@@ -24,9 +24,12 @@ export class SeaView {
     document.addEventListener("visibilitychange", () => this.wake());
     this.canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.failed = true; document.body.classList.add("no-sea"); });
     if (this.wanted) this.apply(this.wanted);
-    loadBoat(this.sea).then(() => { this.size(this.boat); this.still && this.paint(); }).catch((error) => console.error("The boat could not load", error));
+    loadBoat(this.sea).then(() => { this.size(this.boat); this.still && this.paint(); }).catch((error) => console.error("The boat could not load", error)).then(() => { this.loaded = true; if (this.still) this.appear(); });
     this.wake();
   }
+
+  /** The first good picture is on the canvas, so it can take over from the photograph. */
+  appear() { if (!this.shown && this.sea?.hour) { this.shown = true; document.body.classList.add("sea-on"); } }
 
   static drawnByProcessor(gl) {
     const info = gl.getExtension("WEBGL_debug_renderer_info");
@@ -82,7 +85,7 @@ export class SeaView {
     requestAnimationFrame((t) => this.loop(t));
     const gap = now - this.last; this.last = now;
     if (!this.held) this.turn += Math.min(gap, 50) * 0.000012;
-    this.aim(); this.sea.draw(Math.min(gap / 1000, 0.1));
+    this.aim(); this.sea.draw(Math.min(gap / 1000, 0.1)); if (this.loaded) this.appear();
     // Too slow even so: a page that answers matters more than one that moves.
     this.crawl = gap > 220 && !document.hidden ? (this.crawl || 0) + 1 : 0;
     if (this.crawl >= 8) { this.rest(); return; }

@@ -135,7 +135,9 @@ export class Water {
     PATCHES.forEach((_, i) => { const t = this.waves.textures(i); u.uMove.value[i] = t[0]; u.uSlope.value[i] = t[1]; });
     camera.getWorldDirection(look);
     u.uYaw.value = Math.atan2(look.z, look.x);
-    const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect);
+    // A picture moved sideways to make room for a panel sees farther to one side, so the water must reach there too.
+    const v = camera.view?.enabled ? camera.view : null, aside = v ? 1 + 2 * Math.abs(v.offsetX / v.fullWidth) : 1;
+    const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect * aside);
     const pitch = Math.asin(-look.y), down = Math.cos(pitch) - Math.max(Math.sin(pitch), 0) * Math.tan(camera.fov * Math.PI / 360);
     u.uWide.value = Math.min(Math.atan2(Math.tan(half), down) + 0.05, Math.PI);
     u.uReach.value = 0.5 + u.uHeight.value * 1.6;
