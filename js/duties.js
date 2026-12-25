@@ -4,6 +4,8 @@
  */
 import { lightAt } from "./checks.js";
 import { Words } from "./words.js";
+import { border } from "./border.js";
+import { heat, record } from "./extras.js";
 
 const RANK = { go: 0, care: 1, stay: 2 };
 const COVERS = { wind: ["wind", "rising", "shift"], waves: ["waves", "against"], sky: ["storm", "storms_unread", "thunder", "visibility"] };
@@ -35,6 +37,12 @@ export function report(duty, { result, plan, point, clock }) {
   const words = (language) => say[duty]({ found, result, plan, point }, new Words(language, clock)).join(" ");
   return { ok: true, duty, level, ready_text: { english: words("en"), tamil: words("ta") } };
 }
+
+/** Lookouts that work out something of their own, some from another reading. */
+const OWN = { border, record, heat };
+export const ALL = [...DUTIES, ...Object.keys(OWN)];
+/** Any lookout's report, from `trip.facts()`. */
+export async function look(duty, facts) { return OWN[duty] ? OWN[duty](facts) : report(duty, facts); }
 
 /** The verdict a reply gives, or null when it gives none. Used to compare the crew's words with the rules. */
 export function verdictIn(text) {

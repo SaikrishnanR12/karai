@@ -448,3 +448,16 @@ body > dialog button { margin-right: 8px; }
 
 /* Someone on shore reads about another person's trip, so the answer is a statement, not an instruction. */
 .is-shore #answer-word { font-size: 1.5rem; line-height: 1.2; }
+
+/* The helpers' working area on the board: money, radio and practice. */
+.crew-call li button { margin-top: .45rem; background: var(--white); color: var(--on); border: 0; font-weight: 700; padding: .4rem .8rem .32rem; min-height: 44px; }
+.bench { background: var(--white); color: var(--on); padding: .9rem 1rem 1rem; margin-top: .8rem; margin-bottom: .8rem; }
+.crew .bench header { display: flex; align-items: center; gap: .7rem; } .bench h3 { font-size: 1.25rem; font-weight: 800; line-height: 1.2; } .bench p { margin-top: .55rem; max-width: 62ch; }
+.bench button { background: var(--on); color: var(--white); border: 0; font-weight: 700; min-height: 44px; } .crew .bench button.quiet { background: none; color: var(--on); margin-left: auto; }
+.bench form { display: flex; flex-wrap: wrap; align-items: end; gap: .7rem 1rem; margin-top: .7rem; } .bench label { display: grid; gap: .2rem; font-weight: 600; font-size: .95rem; flex: 1 1 12rem; } .bench input { background: var(--white); color: var(--on); border: 2px solid var(--edge); min-height: 44px; padding: .4rem .6rem; font: inherit; width: 100%; } .bench em { font-style: normal; color: #a81f10; }
+.bench-answer { font-weight: 700; font-size: 1.12rem; } .bench-note { font-size: .9rem; color: #37506e; } .bench-name { font-weight: 700; color: #37506e; } .bench-question { font-weight: 800; font-size: 1.2rem; }
+.bench-kinds { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; } .bench .bench-kinds button { background: #dbe7f5; color: var(--on); } .bench .bench-kinds button[aria-pressed="true"] { background: var(--on); color: var(--white); }
+.bench-call { margin: .9rem 0; padding: 0; list-style: none; display: grid; gap: .45rem; } .bench-call li { border-left: 0; background: none; min-height: 0; padding: 0; display: grid; } .bench-call span { font-size: 1.25rem; font-weight: 800; line-height: 1.25; } .crew .bench-call small { color: #37506e; font-size: .95rem; } html[lang="ta"] .bench-call li { grid-template-areas: "ta" "en"; } html[lang="ta"] .bench-call small { grid-area: ta; font-size: 1.15rem; font-weight: 700; color: var(--on); } html[lang="ta"] .bench-call span { grid-area: en; font-size: .98rem; font-weight: 600; }
+.bench-options { display: grid; gap: .5rem; margin-top: .7rem; } .bench-options button { text-align: left; justify-self: start; }
+.bench-last { background: #ffe9a8; padding: .6rem .8rem; } .bench-last[data-right="true"] { background: #cfe5ff; }
+.crew-badge.practice { background: var(--care); }

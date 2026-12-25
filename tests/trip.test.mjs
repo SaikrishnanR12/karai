@@ -175,7 +175,7 @@ test("each lookout reports its own side of the same check", async (t) => {
 
 test("the recorded crew run is complete and ends with the rules' own answer", async () => {
   const { judge } = await import("../js/duties.js"), { Steps, CREW } = await import("../js/crew.js"), kept = JSON.parse(await readFile(new URL("../data/crew-murasu.json", import.meta.url), "utf8"));
-  assert.ok(kept.recorded_on && kept.model); assert.equal(CREW.length, 13);
+  assert.ok(kept.recorded_on && kept.model); assert.equal(CREW.length, 19);
   for (const language of ["en", "ta"]) {
     const run = kept[language], spoke = (w) => run.some((s) => s.do === "spoke" && s.who === w), end = run.at(-1);
     assert.equal(run[0].do, "begin"); assert.equal(end.do, "end"); assert.ok(CREW.filter((m) => m.part === "look").every((m) => spoke(m.id)), language);
@@ -199,11 +199,11 @@ test("the manifest, the network and the page offer the same actions", async () =
   for (const name of ["safety_watch", "sea_forecaster", "harbour_scout", "drift_watcher"]) assert.ok(holds(name).every((x) => page[x.replace("website_", "")].effect === "read"), name);
   // Every agent has its own work, and the guide can reach each one.
   const team = network.tools.filter((a) => a.instructions).map((a) => a.name);
-  assert.deepEqual(team, ["karai_guide", "crew_chief", "wind_watcher", "wave_watcher", "sky_watcher", "light_keeper", "boat_checker", "kit_packer", "sea_forecaster", "safety_watch", "harbour_scout", "drift_watcher", "family_helper"]);
-  const crew = holds("crew_chief"); assert.equal(crew.length, 8); assert.ok(crew.every((x) => team.includes(x)));
+  assert.deepEqual(team, ["karai_guide", "crew_chief", "wind_watcher", "wave_watcher", "sky_watcher", "light_keeper", "boat_checker", "kit_packer", "border_keeper", "record_keeper", "heat_keeper", "sea_forecaster", "safety_watch", "harbour_scout", "drift_watcher", "family_helper", "money_keeper", "radio_helper", "drill_master"]);
+  const crew = holds("crew_chief"); assert.equal(crew.length, 11); assert.ok(crew.every((x) => team.includes(x)));
   assert.deepEqual([...holds("karai_guide").filter((x) => !x.startsWith("website_")), ...crew].filter((x, i, all) => all.indexOf(x) === i).sort(), team.slice(1).sort());
   // The lookouts only read, and each names a duty the page knows.
   for (const name of crew) assert.ok(holds(name).every((x) => page[x.replace("website_", "")].effect === "read"), name);
-  const { DUTIES } = await import("../js/duties.js"), duties = network.tools.filter((a) => a.tools?.includes("website_crew_report")).map((a) => /Your duty is "(\w+)"/.exec(a.instructions)[1]);
-  assert.deepEqual(duties.sort(), [...DUTIES].sort());
+  const { ALL } = await import("../js/duties.js"), duties = network.tools.filter((a) => a.tools?.includes("website_crew_report")).map((a) => /Your duty is "(\w+)"/.exec(a.instructions)[1]);
+  assert.deepEqual(duties.sort(), [...ALL].sort());
 });

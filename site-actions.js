@@ -1,7 +1,10 @@
 // Registers this page's operations with the agent runtime. Each one wraps what the page's own
 // buttons use, so agents and people follow the same rules.
 import { App } from "./js/app.js";
-import { DUTIES, report } from "./js/duties.js";
+import { heard } from "./js/heard.js";
+import { ALL, look } from "./js/duties.js";
+import { DRILL_KINDS, TROUBLES } from "./js/drill.js";
+import { MONEY } from "./js/extras.js";
 import { Reads, placeSchema, rangeSchema, timeSchema } from "./js/reads.js";
 
 const empty = { type: "object", properties: {}, additionalProperties: false };
@@ -30,6 +33,8 @@ function mixed(args) {
 class SiteActions {
   static registerActions(actions) {
     let refused = "";
+    // The visitor pressed "Ask the whole crew" for the trip they see. In a test, an agent swapped it for another day first.
+    const busy = () => (App.page.crew?.wanted ? { ok: false, reason: "The visitor asked the crew about the trip already on the page. Change nothing. Call crew_chief." } : null);
     actions.register({
       name: "get_trip",
       description: "Read this page: the time now at the harbour, the trip, the answer with every reason, which hour the 3D sea is showing, and whether a past cyclone is being replayed. Call it before answering about the trip on the page, and again in each turn that needs it: the visitor can also change the page.",
@@ -44,6 +49,7 @@ class SiteActions {
       inputSchema: { type: "object", additionalProperties: false, properties: { ...placeSchema(), leave: timeSchema("When the boat leaves."), back: timeSchema("When it is back."), ...rangeSchema() } },
       execute: async (args) => {
         await App.page.ready;
+        if (busy()) return busy();
         const result = await App.page.change(args), sent = JSON.stringify(args), again = sent === refused;
         refused = result?.ok === false ? sent : "";
         // A model can send the same refused values until its steps run out, and then never answer.
@@ -69,7 +75,7 @@ class SiteActions {
       description: "Replay Cyclone Murasu off Chennai with the forecasts kept from 1 to 4 November 2026, or go back to today's sea. The visitor's own trip is kept and comes back. Returns the page as it then is.",
       effect: "write",
       inputSchema: { type: "object", additionalProperties: false, required: ["on"], properties: { on: { type: "boolean", description: "True to replay the cyclone, false for today's sea." } } },
-      execute: async ({ on }) => { await App.page.ready; await App.page.replay(on); return App.page.getState(); },
+      execute: async ({ on }) => { await App.page.ready; if (busy()) return busy(); await App.page.replay(on); return App.page.getState(); },
     });
     actions.register({
       name: "make_shore_link",
@@ -111,17 +117,44 @@ class SiteActions {
     };
     actions.register({
       name: "crew_report",
-      description: "Read one side of the trip on the page, for a lookout on the crew: the wind, the waves, the sky (thunder, mist and cyclones), the light, the boat, or what to carry. Works for today's sea and for the replayed cyclone. Changes nothing.",
+      description: "Read one side of the trip on the page, for a lookout on the crew: the wind, the waves, the sky (thunder, mist and cyclones), the light, the boat, what to carry, the sea border with Sri Lanka, how wrong the forecast has been here lately (record), or the heat and drinking water. Works for today's sea and for the replayed cyclone. Changes nothing.",
       effect: "read",
-      inputSchema: { type: "object", additionalProperties: false, required: ["duty"], properties: { duty: { type: "string", enum: DUTIES, description: "The one thing this lookout watches." } } },
+      inputSchema: { type: "object", additionalProperties: false, required: ["duty"], properties: { duty: { type: "string", enum: ALL, description: "The one thing this lookout watches." } } },
       execute: async ({ duty }) => {
         await App.page.ready;
         const t = trip();
         if (App.page.asking || !t.result?.ok) return { ok: false, reason: "There is no checked trip on the page yet." };
-        const r = report(duty, { result: t.result, plan: t.plan, point: t.forecast.point, clock: t.clock }), tamil = App.page.words.language === "ta";
+        const r = await look(duty, t.facts()), tamil = App.page.words.language === "ta";
+        if (!r.ok) return r;
         // Words in the visitor's language only, so a lookout has nothing to translate.
         return shown(duty, { ...r, language: tamil ? "Tamil" : "English", ready_text: tamil ? r.ready_text.tamil : r.ready_text.english });
       },
+    });
+    const amount = (r) => ({ type: "number", minimum: r.min, maximum: r.max, description: `${r.text} Only if the person said it.` });
+    // A value the visitor never said is left out, and the agent is told so.
+    const left = (r, unsaid) => (unsaid.length ? { ...r, left_out: unsaid, left_out_because: "The visitor did not say these. The site left them out. Do not repeat your guess." } : r);
+    const begun = (args) => { const r = App.page.crew.bench.practise(args); if (r.ok) App.page.helper?.bubble("bot", App.page.crew.bench.asked()); return r; };
+    const radioWords = ({ kind, ...rest }) => { const { kept, unsaid } = heard(rest, App.page.messages); return left(App.page.crew.bench.radio({ kind, ...kept }), unsaid); };
+    actions.register({
+      name: "trip_cost",
+      description: "Work out the fuel and money for the trip on the page from the person's own numbers, and what waiting for the next better time costs. Shows it on the page. With a number missing, it opens the form on the page and says which one. It never changes the answer about going.",
+      effect: "write",
+      inputSchema: { type: "object", additionalProperties: false, properties: Object.fromEntries(Object.entries(MONEY).map(([k, r]) => [k, amount(r)])) },
+      execute: async (args) => { await App.page.ready; const { kept, unsaid } = heard(args, App.page.messages); return left(App.page.crew.bench.cost(kept), unsaid); },
+    });
+    actions.register({
+      name: "radio_words",
+      description: "Show on the page exactly what to say on a marine radio in one kind of trouble, set in the trip on the page, for learning on land. It sends nothing and calls nobody. Never use it when the trouble is really happening: that is open_sos.",
+      effect: "write",
+      inputSchema: { type: "object", additionalProperties: false, required: ["kind"], properties: { kind: { type: "string", enum: Object.keys(TROUBLES), description: "The trouble." }, boat_name: { type: "string", maxLength: 40, description: "Only if the person said it." }, people: { type: "integer", minimum: 1, maximum: 60, description: "People on board. Only if the person said it." } } },
+      execute: async (args) => { await App.page.ready; return App.page.danger ? { ok: false, reason: "The person says this is happening now.", tell_the_visitor: App.page.openSos().tell_the_visitor } : radioWords(args); },
+    });
+    actions.register({
+      name: "practise_emergency",
+      description: "Start a pretend emergency on the page, set in the visitor's own trip: a story, then three questions with answers A, B and C. The page asks every question and marks every answer itself, so this returns only a line to say. It calls nobody.",
+      effect: "write",
+      inputSchema: { type: "object", additionalProperties: false, properties: { kind: { type: "string", enum: DRILL_KINDS, description: "Which emergency, only if the visitor named one. Leave it out and the site picks one that fits the trip." } } },
+      execute: async (args) => { await App.page.ready; return App.page.danger ? { ok: false, reason: "The person says this is happening now.", tell_the_visitor: App.page.openSos().tell_the_visitor } : begun(args); },
     });
     const live = (read) => async (args) => { await App.page.ready; return trip().storm ? { ok: false, reason: "The page is replaying a past cyclone. Go back to today's sea first." } : App.page.asking && args.leave === undefined ? { ok: false, reason: "There is no trip on the page yet. Give the place and both times." } : read(mixed(args)); };
     actions.register(withTrip(Reads.harboursDefinition(), live(Reads.harbours)));

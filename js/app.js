@@ -199,6 +199,9 @@ export class App {
 
   setPeople(people) { if (people > 0 && people <= 60) { this.sos.me.people = people; this.save("sos", JSON.stringify(this.sos.me)); } }
 
+  /** What the visitor has typed in the chat, oldest first. */
+  get messages() { return [...document.querySelectorAll("#ns-msgs .ns-msg.user")].map((m) => m.textContent); }
+
   /** Read a question without any AI and do what it asks. Says what kind of question it was. */
   async understand(text) {
     if (/[\u0B80-\u0BFF]/.test(text) && this.words.language !== "ta") this.setLanguage("ta");

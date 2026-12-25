@@ -174,6 +174,9 @@ export class Trip {
     };
   }
 
+  /** Everything a lookout needs to work from the trip as it stands. */
+  facts() { return { place: this.place, plan: this.plan, trip: this.full(), result: this.result, forecast: this.forecast, point: this.forecast.point, clock: this.clock, now: this.now(), past: Boolean(this.storm) }; }
+
   /** The current trip as arguments, so "what if" questions only need what is different. */
   asArguments() {
     const { leave, back, ...boat } = this.plan, where = this.place.id ? { place: this.place.id } : { latitude: this.place.latitude, longitude: this.place.longitude };

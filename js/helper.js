@@ -6,7 +6,9 @@ import { HIGHEST, checkHour } from "./checks.js";
  * People who have an AI account can hand the chat to the agents instead.
  */
 const DANGER = /\bsos\b|\bmay ?day\b|sinking|capsiz|overturned|man overboard|drowning|\brescue\b|\bsave (me|us)\b|(engine|motor)( has| is)? (stopped|failed|dead|died|broken)|taking (on|in) water|^\s*help( me| us)?\s*$|மூழ்கு|மூழ்கி|கவிழ்ந்த|காப்பாற்று|இன்ஜின் நின்று|இயந்திரம் நின்று|^\s*உதவி\s*$|kaapaath?u|kappathu/i;
-export const inDanger = (text) => DANGER.test(String(text || "").replace(/[!?.,]/g, " "));
+/** "Let me practise: man overboard" is a drill. "This is not a drill" is not. */
+const PRETEND = /\b(practi[cs]e|practi[cs]ing|drill|radio words)\b|what (do|should|to) .*say on the radio|பயிற்சி/i, REAL = /\bnot (a|an|any)? ?(drill|practi[cs]e)|\breal(ly)?\b|பயிற்சி (இல்லை|அல்ல)|உண்மை/i;
+export const inDanger = (text) => { const t = String(text || "").replace(/[!?.,]/g, " "); return DANGER.test(t) && !(PRETEND.test(t) && !REAL.test(t)); };
 
 /** "4 people with me" is five on board. "We are 4" and "4 பேர்" are four. */
 export function countPeople(text) {
@@ -24,7 +26,7 @@ const SAY = {
     lost: "I can check a trip, find a better time, or open SOS. Try: Can I go from Chennai at 4 tomorrow morning and be back by 11?",
     assumed: (h) => `I took ${h} hours at sea. Change “Back” if that is wrong.`, listed: "The better times are listed on the page.",
     report: "Give me a detailed review of this trip.", title: "Detailed review", within: "Within the limits", boat: (p) => `Boat ${p.boat_length} m long, ${p.boat_width} m wide, going ${p.distance} km out.`, checks: "Every check", hours: "Hour by hour (wind and gusts in km/h, usual and highest wave in m)",
-    unknown: "Not in this report: your engine, your load, the surf at the river mouth and the rocks. Forecasts are weakest close to the shore.", more: "To talk it over with the crew of 13 AI agents, open “Change who answers” below.",
+    unknown: "Not in this report: your engine, your load, the surf at the river mouth and the rocks. Forecasts are weakest close to the shore.", more: "To talk it over with the crew of 19 AI agents, open “Change who answers” below.",
     better: "Better times:", none: "No time in the next days passes every check.", to: "to", official: "Always check the official warning before you leave.",
     people: (n) => `For ${n} people: this check does not know your load. Carry a life jacket for each person, and no more people than the boat is allowed.`,
   },
@@ -92,7 +94,11 @@ export class Helper {
     this.page = page; this.needsKey = needsKey;
     this.root = document.querySelector("#agent-app"); this.input = document.querySelector("#ns-input"); this.button = document.querySelector("#ns-send"); this.list = document.querySelector("#ns-msgs");
     if (!this.input || !this.button || !this.list) return;
-    const mine = (event) => { if (!this.own) { if (this.input.value.trim()) { page.danger = inDanger(this.input.value); if (page.danger) page.openSos(); } return; } event.preventDefault(); event.stopImmediatePropagation(); this.answer(this.input.value); };
+    const mine = (event) => {
+      // A letter during a practice. The page marks it itself, whoever answers the rest.
+      const letter = /^\W*([abc])\W*$/i.exec(this.input.value)?.[1].toUpperCase(), next = letter && page.crew?.bench.mark(letter);
+      if (next) { event.preventDefault(); event.stopImmediatePropagation(); this.bubble("user", letter); this.bubble("bot", next); this.input.value = ""; return; }
+      if (!this.own) { if (this.input.value.trim()) { page.danger = inDanger(this.input.value); if (page.danger) page.openSos(); } return; } event.preventDefault(); event.stopImmediatePropagation(); this.answer(this.input.value); };
     // In danger, the page opens SOS itself at once. The agents may take a while to say so.
     // Capture on the parent, so this runs before the runtime's own listeners.
     this.root.addEventListener("click", (e) => { if (e.target === this.button) mine(e); }, true);

@@ -21,6 +21,11 @@
         "Call the whole crew. What does each one say about my trip?",
         "Is a harbour near me better tomorrow morning?",
         "If my engine stops, where will the sea take me?",
+        "How close is this trip to the Sri Lanka border?",
+        "How wrong was the forecast here last week?",
+        "What does this trip cost me, and what do I lose if I wait a day?",
+        "Let me practise an emergency on this trip.",
+        "What do I say on the radio if we are sinking?",
         "What would you have said during the November cyclone?",
         "Make a link for my family. My name is Murugan."
       ]
@@ -91,7 +96,10 @@
       "compare_harbours",
       "if_engine_stops",
       "open_shore_watch",
-      "crew_report"
+      "crew_report",
+      "trip_cost",
+      "radio_words",
+      "practise_emergency"
     ]
   }
 }

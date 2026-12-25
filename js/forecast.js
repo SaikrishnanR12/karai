@@ -21,6 +21,15 @@ async function getJson(url, again = true) {
   return response.json();
 }
 
+/**
+ * The clock people there use. Past about 22 km from land the service gives the open ocean's own time zone, which was
+ * half an hour off for a trip from Chennai. Boats keep the time of the shore they left.
+ */
+export function offsetAt({ latitude, longitude }, air) {
+  const seas = latitude > 4 && latitude < 24.5 && longitude > 66 && longitude < 94.5;
+  return seas && /^(Etc\/)?GMT/.test(air.timezone || "") ? 19800 : air.utc_offset_seconds ?? 0;
+}
+
 /** The two web addresses for a position. `past` is {start, end} as dates, for a storm that is over. */
 export function addresses({ latitude, longitude }, past) {
   const at = `latitude=${latitude}&longitude=${longitude}&timezone=auto&timeformat=unixtime`;
@@ -84,7 +93,7 @@ export async function loadForecast(point, { past = null, storms = null } = {}) {
   const found = { latitude: sea.latitude, longitude: sea.longitude };
   const hours = combine(air, sea);
   if (hours.length < 12 || distanceKm(point, found) > 40) return { ok: false, code: "no_sea", reason: "There is no sea forecast at that position. It may be on land." };
-  return { ok: true, point, offset: air.utc_offset_seconds ?? 0, hours, storms: near, past, read: Date.now() / 1000 };
+  return { ok: true, point, offset: offsetAt(point, air), hours, storms: near, past, read: Date.now() / 1000 };
 }
 
 /** The nearest hour, blended with the next one, for a moment between them. */

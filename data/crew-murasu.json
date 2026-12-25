@@ -1,6 +1,6 @@
 {
  "about": "A real run of Karai's agents on the forecasts kept from Cyclone Murasu, as the page's own log recorded it. Times are in milliseconds.",
- "recorded_on": "24 December 2026",
+ "recorded_on": "25 December 2026",
  "model": "NVIDIA Nemotron 3.5 Super",
  "trip": {
   "leave": "2026-11-02T04:00",
@@ -12,517 +12,707 @@
  },
  "en": [
   {
-   "at": 2,
+   "at": 5,
    "do": "begin"
   },
   {
-   "at": 13,
+   "at": 26,
    "do": "working",
    "who": "karai_guide"
   },
   {
-   "at": 1064,
+   "at": 1307,
+   "do": "reading",
+   "who": "karai_guide"
+  },
+  {
+   "at": 1333,
+   "do": "read",
+   "who": "karai_guide",
+   "level": null
+  },
+  {
+   "at": 2330,
    "do": "asked",
    "who": "crew_chief",
    "by": "karai_guide"
   },
   {
-   "at": 1083,
+   "at": 2352,
    "do": "working",
    "who": "crew_chief"
   },
   {
-   "at": 9060,
+   "at": 7390,
    "do": "asked",
    "who": "wind_watcher",
    "by": "crew_chief"
   },
   {
-   "at": 9080,
+   "at": 7405,
    "do": "working",
    "who": "wind_watcher"
   },
   {
-   "at": 9095,
+   "at": 7418,
    "do": "asked",
    "who": "wave_watcher",
    "by": "crew_chief"
   },
   {
-   "at": 9110,
+   "at": 7432,
    "do": "working",
    "who": "wave_watcher"
   },
   {
-   "at": 9123,
+   "at": 7445,
    "do": "asked",
    "who": "sky_watcher",
    "by": "crew_chief"
   },
   {
-   "at": 9137,
+   "at": 7459,
    "do": "working",
    "who": "sky_watcher"
   },
   {
-   "at": 9147,
+   "at": 7469,
    "do": "asked",
    "who": "light_keeper",
    "by": "crew_chief"
   },
   {
-   "at": 9157,
+   "at": 7487,
    "do": "working",
    "who": "light_keeper"
   },
   {
-   "at": 9994,
+   "at": 8085,
    "do": "reading",
    "who": "wind_watcher"
   },
   {
-   "at": 10021,
+   "at": 8100,
    "do": "read",
    "who": "wind_watcher",
    "level": "stay"
   },
   {
-   "at": 10077,
-   "do": "reading",
-   "who": "wave_watcher"
-  },
-  {
-   "at": 10095,
-   "do": "read",
-   "who": "wave_watcher",
-   "level": "stay"
-  },
-  {
-   "at": 10117,
-   "do": "reading",
-   "who": "sky_watcher"
-  },
-  {
-   "at": 10126,
-   "do": "read",
-   "who": "sky_watcher",
-   "level": "care"
-  },
-  {
-   "at": 10169,
+   "at": 8120,
    "do": "reading",
    "who": "light_keeper"
   },
   {
-   "at": 10184,
+   "at": 8134,
    "do": "read",
    "who": "light_keeper",
    "level": null
   },
   {
-   "at": 10905,
+   "at": 8369,
+   "do": "reading",
+   "who": "wave_watcher"
+  },
+  {
+   "at": 8384,
+   "do": "read",
+   "who": "wave_watcher",
+   "level": "stay"
+  },
+  {
+   "at": 8440,
+   "do": "reading",
+   "who": "sky_watcher"
+  },
+  {
+   "at": 8458,
+   "do": "read",
+   "who": "sky_watcher",
+   "level": "care"
+  },
+  {
+   "at": 8694,
    "do": "spoke",
    "who": "light_keeper",
    "text": "2 hours are in the dark, with some moonlight. Carry a light."
   },
   {
-   "at": 10923,
+   "at": 8710,
    "do": "asked",
    "who": "boat_checker",
    "by": "crew_chief"
   },
   {
-   "at": 10936,
+   "at": 8725,
    "do": "working",
    "who": "boat_checker"
   },
   {
-   "at": 11111,
+   "at": 9143,
    "do": "spoke",
-   "who": "wind_watcher",
-   "text": "Wind up to 37 km/h from the north-west, strongest around 11:00 am. Gusts reach 50. Limits are 35 and 50 for gusts. Weather centres disagree, from 15 to 37 km/h."
+   "who": "sky_watcher",
+   "text": "Thunderstorms possible around 4:00 am. Visibility only 2.5 km. Watch the sky and keep a way home."
   },
   {
-   "at": 11127,
+   "at": 9158,
    "do": "asked",
    "who": "drift_watcher",
    "by": "crew_chief"
   },
   {
-   "at": 11143,
+   "at": 9180,
    "do": "working",
    "who": "drift_watcher"
   },
   {
-   "at": 11182,
+   "at": 9232,
+   "do": "spoke",
+   "who": "wind_watcher",
+   "text": "Wind up to 37 km/h from the north-west, strongest around 11:00 am. Gusts reach 50 km/h. Limits are 35 km/h and 50 km/h for gusts. Weather centres disagree, from 15 to 37 km/h."
+  },
+  {
+   "at": 9248,
+   "do": "asked",
+   "who": "kit_packer",
+   "by": "crew_chief"
+  },
+  {
+   "at": 9270,
+   "do": "working",
+   "who": "kit_packer"
+  },
+  {
+   "at": 9353,
    "do": "spoke",
    "who": "wave_watcher",
    "text": "Waves up to 3.1 m. The highest at 11:00 am could be about 5.7 m. Your boat is 1.98 m wide, and a breaking wave taller than that can roll her over."
   },
   {
-   "at": 11192,
+   "at": 9376,
    "do": "asked",
-   "who": "kit_packer",
+   "who": "border_keeper",
    "by": "crew_chief"
   },
   {
-   "at": 11205,
+   "at": 9399,
    "do": "working",
-   "who": "kit_packer"
+   "who": "border_keeper"
   },
   {
-   "at": 11343,
-   "do": "spoke",
-   "who": "sky_watcher",
-   "text": "Thunderstorms possible around 4:00 am. Visibility only 2.5 km. Rain or mist around 4:00 am. Other boats may not see you."
-  },
-  {
-   "at": 11357,
-   "do": "asked",
-   "who": "safety_watch",
-   "by": "crew_chief"
-  },
-  {
-   "at": 11372,
-   "do": "working",
-   "who": "safety_watch"
-  },
-  {
-   "at": 11609,
+   "at": 9513,
    "do": "reading",
    "who": "boat_checker"
   },
   {
-   "at": 11622,
+   "at": 9536,
    "do": "read",
    "who": "boat_checker",
    "level": "stay"
   },
   {
-   "at": 11836,
+   "at": 9887,
    "do": "reading",
    "who": "drift_watcher"
   },
   {
-   "at": 11879,
+   "at": 9931,
    "do": "read",
    "who": "drift_watcher",
    "level": null
   },
   {
-   "at": 12019,
-   "do": "reading",
-   "who": "safety_watch"
-  },
-  {
-   "at": 12028,
-   "do": "read",
-   "who": "safety_watch",
-   "level": "stay"
-  },
-  {
-   "at": 12100,
+   "at": 10036,
    "do": "reading",
    "who": "kit_packer"
   },
   {
-   "at": 12115,
+   "at": 10051,
    "do": "read",
    "who": "kit_packer",
    "level": null
   },
   {
-   "at": 12978,
-   "do": "spoke",
-   "who": "boat_checker",
-   "text": "The highest wave could be 5.7 m and your boat is 1.98 m wide, so a breaking one could roll her over. It takes about 84 minutes to get home."
+   "at": 10178,
+   "do": "reading",
+   "who": "border_keeper"
   },
   {
-   "at": 13008,
+   "at": 10204,
+   "do": "read",
+   "who": "border_keeper",
+   "level": "go"
+  },
+  {
+   "at": 10730,
+   "do": "spoke",
+   "who": "drift_watcher",
+   "text": "If the engine stops at 7:30 am, about 15 km out, the wind and current would carry the boat farther out to sea. After 12 hours it would be about 32 km from the shore. This is an estimate."
+  },
+  {
+   "at": 10750,
+   "do": "asked",
+   "who": "record_keeper",
+   "by": "crew_chief"
+  },
+  {
+   "at": 10771,
+   "do": "working",
+   "who": "record_keeper"
+  },
+  {
+   "at": 10858,
+   "do": "spoke",
+   "who": "border_keeper",
+   "text": "The sea border with Sri Lanka is about 281 km away. This trip goes nowhere near it. Planning only."
+  },
+  {
+   "at": 10878,
+   "do": "asked",
+   "who": "heat_keeper",
+   "by": "crew_chief"
+  },
+  {
+   "at": 10896,
+   "do": "working",
+   "who": "heat_keeper"
+  },
+  {
+   "at": 11224,
    "do": "spoke",
    "who": "kit_packer",
    "text": "Carry a life jacket for everyone, drinking water, a charged phone in a dry bag, an anchor and extra fuel, and a light."
   },
   {
-   "at": 13163,
-   "do": "spoke",
-   "who": "drift_watcher",
-   "text": "If the engine stops at 7:30 am, about 15 km out, the wind and current would carry the boat farther out to sea. After 12 hours it would be about 32 km from the shore. This is an estimate."
+   "at": 11251,
+   "do": "asked",
+   "who": "safety_watch",
+   "by": "crew_chief"
   },
   {
-   "at": 14677,
+   "at": 11272,
+   "do": "working",
+   "who": "safety_watch"
+  },
+  {
+   "at": 11426,
+   "do": "reading",
+   "who": "record_keeper"
+  },
+  {
+   "at": 11667,
+   "do": "reading",
+   "who": "heat_keeper"
+  },
+  {
+   "at": 11766,
+   "do": "spoke",
+   "who": "boat_checker",
+   "text": "The highest wave could be 5.7 m and your boat is 1.98 m wide, so a breaking one could roll her over. It takes about 84 minutes to get home."
+  },
+  {
+   "at": 12279,
+   "do": "read",
+   "who": "record_keeper",
+   "level": "go"
+  },
+  {
+   "at": 12668,
+   "do": "read",
+   "who": "heat_keeper",
+   "level": "go"
+  },
+  {
+   "at": 13537,
+   "do": "spoke",
+   "who": "record_keeper",
+   "text": "In the last 7 days here, the wind forecast made 2 days before was off by 4 km/h on average. Once, the wind came 19 km/h stronger than it said. If that happens again, this trip could get 56 km/h. The forecast is already ov…"
+  },
+  {
+   "at": 13597,
+   "do": "reading",
+   "who": "safety_watch"
+  },
+  {
+   "at": 13617,
+   "do": "read",
+   "who": "safety_watch",
+   "level": "stay"
+  },
+  {
+   "at": 13658,
+   "do": "spoke",
+   "who": "heat_keeper",
+   "text": "It will feel like 29°C at its hottest, around 10:30 am. Carry at least 5.5 litres of drinking water for each person: a cup every 20 minutes."
+  },
+  {
+   "at": 15200,
    "do": "spoke",
    "who": "safety_watch",
-   "text": "Don't go. Waves up to 3.1 m, with the highest near 11:00 am around 5.7 m, can roll this 1.98 m-wide boat over. Wind up to 37 km/h and gusts to 50 exceed the limits; centres disagree from 15 to 37 km/h. Hours in the dark:…"
+   "text": "Don't go. Cyclone Murasu, 1–4 November 2026. Waves up to 3.1 m, highest about 5.7 m at 11:00 am. Wind up to 37 km/h, gusts 50 km/h — over the limits. Weather centres disagree: 15 to 37 km/h at 11:00 am. This is a forecast…"
   },
   {
-   "at": 21468,
+   "at": 18300,
    "do": "spoke",
    "who": "crew_chief",
-   "text": "Don't go. Waves up to 3.1 m, with the highest near 11:00 am around 5.7 m, can roll this 1.98 m-wide boat over. Wind up to 37 km/h and gusts to 50 exceed the limits; centres disagree from 15 to 37 km/h. Hours in the dark:…"
+   "text": "don't go. Cyclone Murasu, 1–4 November 2026. Waves up to 3.1 m, highest about 5.7 m at 11:00 am. Wind up to 37 km/h, gusts 50 km/h — over the limits. Weather centres disagree: 15 to 37 km/h at 11:00 am. This is a forecast…"
   },
   {
-   "at": 22725,
+   "at": 19934,
    "do": "end",
-   "text": "Don't go. Waves up to 5.7 m could roll this boat over, wind gusts to 50 km/h exceed the limits, and there are two hours in the dark. Crew chief says this is a forecast check, not an official warning—check the official warning before leaving.",
+   "text": "Don't go. Cyclone Murasu brings waves up to 3.1 m, possibly 5.7 m at 11:00 am, taller than your boat's width and able to roll her over. Wind up to 37 km/h with gusts to 50 km/h is over the limits, and a past forecast miss could bring 56 km/h.\n\nCheck the official warning before leaving.",
    "rule": "stay"
   }
  ],
  "ta": [
   {
-   "at": 2,
+   "at": 6,
    "do": "begin"
   },
   {
-   "at": 15,
+   "at": 49,
    "do": "working",
    "who": "karai_guide"
   },
   {
-   "at": 949,
+   "at": 4164,
+   "do": "reading",
+   "who": "karai_guide"
+  },
+  {
+   "at": 4190,
+   "do": "read",
+   "who": "karai_guide",
+   "level": null
+  },
+  {
+   "at": 5241,
    "do": "asked",
    "who": "crew_chief",
    "by": "karai_guide"
   },
   {
-   "at": 979,
+   "at": 5269,
    "do": "working",
    "who": "crew_chief"
   },
   {
-   "at": 5141,
+   "at": 10018,
    "do": "asked",
    "who": "wind_watcher",
    "by": "crew_chief"
   },
   {
-   "at": 5157,
+   "at": 10045,
    "do": "working",
    "who": "wind_watcher"
   },
   {
-   "at": 5169,
+   "at": 10063,
    "do": "asked",
    "who": "wave_watcher",
    "by": "crew_chief"
   },
   {
-   "at": 5181,
+   "at": 10090,
    "do": "working",
    "who": "wave_watcher"
   },
   {
-   "at": 5190,
+   "at": 10107,
    "do": "asked",
    "who": "sky_watcher",
    "by": "crew_chief"
   },
   {
-   "at": 5201,
+   "at": 10129,
    "do": "working",
    "who": "sky_watcher"
   },
   {
-   "at": 5209,
+   "at": 10151,
    "do": "asked",
    "who": "light_keeper",
    "by": "crew_chief"
   },
   {
-   "at": 5219,
+   "at": 10176,
    "do": "working",
    "who": "light_keeper"
   },
   {
-   "at": 5891,
+   "at": 10928,
    "do": "reading",
    "who": "wind_watcher"
   },
   {
-   "at": 5912,
+   "at": 10950,
    "do": "read",
    "who": "wind_watcher",
    "level": "stay"
   },
   {
-   "at": 6207,
+   "at": 11030,
    "do": "reading",
    "who": "light_keeper"
   },
   {
-   "at": 6227,
+   "at": 11054,
    "do": "read",
    "who": "light_keeper",
    "level": null
   },
   {
-   "at": 6249,
+   "at": 11081,
    "do": "reading",
    "who": "wave_watcher"
   },
   {
-   "at": 6261,
+   "at": 11102,
    "do": "read",
    "who": "wave_watcher",
    "level": "stay"
   },
   {
-   "at": 6406,
+   "at": 11173,
    "do": "reading",
    "who": "sky_watcher"
   },
   {
-   "at": 6422,
+   "at": 11199,
    "do": "read",
    "who": "sky_watcher",
    "level": "care"
   },
   {
-   "at": 7014,
-   "do": "spoke",
-   "who": "light_keeper",
-   "text": "2 மணி நேரம் இருட்டில் இருப்பீர்கள், நிலா வெளிச்சம் இருக்கும். விளக்கு எடுத்துச் செல்லுங்கள்."
-  },
-  {
-   "at": 7044,
-   "do": "asked",
-   "who": "boat_checker",
-   "by": "crew_chief"
-  },
-  {
-   "at": 7065,
-   "do": "working",
-   "who": "boat_checker"
-  },
-  {
-   "at": 7916,
-   "do": "spoke",
-   "who": "wind_watcher",
-   "text": "காற்று 37 கி.மீ/மணி வரை. வடமேற்கு திசையிலிருந்து. காலை 11:00 மணியளவில் அதிகமாக இருக்கும். திடீர்க் காற்று 50 வரை. எல்லை: காற்று 35, திடீர்க் காற்று 50. வானிலை மையங்கள் 15 முதல் 37 கி.மீ/மணி வரை வேறுபடுகின்றன."
-  },
-  {
-   "at": 7953,
-   "do": "asked",
-   "who": "drift_watcher",
-   "by": "crew_chief"
-  },
-  {
-   "at": 7975,
-   "do": "working",
-   "who": "drift_watcher"
-  },
-  {
-   "at": 8258,
+   "at": 12212,
    "do": "spoke",
    "who": "wave_watcher",
    "text": "அலை 3.1 மீ வரை. காலை 11:00 மணிக்கு மிக உயரமான அலை சுமார் 5.7 மீ. உங்கள் படகின் அகலம் 1.98 மீ. அகலத்தை விட உயரமான அலை பக்கவாட்டில் உடைந்தால் படகு கவிழலாம்."
   },
   {
-   "at": 8277,
+   "at": 12251,
    "do": "asked",
-   "who": "kit_packer",
+   "who": "boat_checker",
    "by": "crew_chief"
   },
   {
-   "at": 8299,
+   "at": 12279,
    "do": "working",
-   "who": "kit_packer"
+   "who": "boat_checker"
   },
   {
-   "at": 8816,
+   "at": 12371,
+   "do": "spoke",
+   "who": "light_keeper",
+   "text": "2 மணி நேரம் இருட்டில் இருப்பீர்கள், நிலா வெளிச்சம் இருக்கும். விளக்கு எடுத்துச் செல்லுங்கள்."
+  },
+  {
+   "at": 12399,
+   "do": "asked",
+   "who": "drift_watcher",
+   "by": "crew_chief"
+  },
+  {
+   "at": 12426,
+   "do": "working",
+   "who": "drift_watcher"
+  },
+  {
+   "at": 12874,
    "do": "reading",
    "who": "boat_checker"
   },
   {
-   "at": 8840,
+   "at": 12913,
    "do": "read",
    "who": "boat_checker",
    "level": "stay"
   },
   {
-   "at": 9069,
-   "do": "spoke",
-   "who": "sky_watcher",
-   "text": "இடி மின்னல். அதிகாலை 4:00 மணிக்கு இடியுடன் மழை வரலாம். வானத்தைக் கவனியுங்கள். 2.5 கி.மீ வரைதான் தெரியும். அதிகாலை 4:00 மணிக்கு மழை அல்லது மூடுபனி. மற்ற படகுகள் உங்களைப் பார்க்க மாட்டார்கள்."
-  },
-  {
-   "at": 9090,
-   "do": "asked",
-   "who": "safety_watch",
-   "by": "crew_chief"
-  },
-  {
-   "at": 9114,
-   "do": "working",
-   "who": "safety_watch"
-  },
-  {
-   "at": 9295,
+   "at": 13015,
    "do": "reading",
-   "who": "kit_packer"
+   "who": "drift_watcher"
   },
   {
-   "at": 9312,
+   "at": 13082,
    "do": "read",
-   "who": "kit_packer",
+   "who": "drift_watcher",
    "level": null
   },
   {
-   "at": 9906,
-   "do": "reading",
-   "who": "safety_watch"
+   "at": 13569,
+   "do": "spoke",
+   "who": "wind_watcher",
+   "text": "காற்று 37 கி.மீ/மணி வரை. வடமேற்கு திசையிலிருந்து. காலை 11:00 மணியளவில் அதிகமாக இருக்கும். திடீர்க் காற்று 50 வரை. எல்லை: காற்று 35, திடீர்க் காற்று 50. வானிலை மையங்கள் 15 முதல் 37 கி.மீ/மணி வரை வேறுபடுகின்றன."
   },
   {
-   "at": 9940,
-   "do": "read",
-   "who": "safety_watch",
-   "level": "stay"
+   "at": 13593,
+   "do": "asked",
+   "who": "kit_packer",
+   "by": "crew_chief"
   },
   {
-   "at": 10232,
+   "at": 13618,
+   "do": "working",
+   "who": "kit_packer"
+  },
+  {
+   "at": 13806,
    "do": "spoke",
    "who": "boat_checker",
    "text": "மிக உயரமான அலை 5.7 மீ. உங்கள் படகின் அகலம் 1.98 மீ. அந்த அலை பக்கவாட்டில் உடைந்தால் படகு கவிழலாம். கரைக்குத் திரும்ப சுமார் 84 நிமிடம் ஆகும்."
   },
   {
-   "at": 11457,
-   "do": "reading",
-   "who": "drift_watcher"
+   "at": 13836,
+   "do": "asked",
+   "who": "border_keeper",
+   "by": "crew_chief"
   },
   {
-   "at": 11506,
+   "at": 13864,
+   "do": "working",
+   "who": "border_keeper"
+  },
+  {
+   "at": 14312,
+   "do": "reading",
+   "who": "kit_packer"
+  },
+  {
+   "at": 14340,
    "do": "read",
-   "who": "drift_watcher",
+   "who": "kit_packer",
    "level": null
   },
   {
-   "at": 11708,
+   "at": 14456,
+   "do": "spoke",
+   "who": "drift_watcher",
+   "text": "காலை 7:30 மணிக்குக் கரையிலிருந்து சுமார் 15 கி.மீ தூரத்தில் இயந்திரம் நின்றால், காற்றும் நீரோட்டமும் படகை இன்னும் ஆழ்கடலுக்குள் கொண்டு செல்லும். 12 மணி நேரத்துக்குப் பிறகு கரையிலிருந்து சுமார் 32 கி.மீ தூரத்தில் இருக்கும்…"
+  },
+  {
+   "at": 14484,
+   "do": "asked",
+   "who": "record_keeper",
+   "by": "crew_chief"
+  },
+  {
+   "at": 14510,
+   "do": "working",
+   "who": "record_keeper"
+  },
+  {
+   "at": 14579,
+   "do": "reading",
+   "who": "border_keeper"
+  },
+  {
+   "at": 14606,
+   "do": "read",
+   "who": "border_keeper",
+   "level": "go"
+  },
+  {
+   "at": 15451,
    "do": "spoke",
    "who": "kit_packer",
    "text": "அனைவருக்கும் உயிர்காப்புக் கவசம், குடிநீர், நீர்புகாப் பையில் சார்ஜ் செய்த தொலைபேசி, நங்கூரம், கூடுதல் எரிபொருள், விளக்கு எடுத்துச் செல்லுங்கள்."
   },
   {
-   "at": 12752,
-   "do": "spoke",
-   "who": "drift_watcher",
-   "text": "If the engine stops at 7:30 am, about 15 km out, the wind and current would carry the boat farther out to sea. After 12 hours it would be about 32 km from the shore. This is an estimate."
+   "at": 15474,
+   "do": "asked",
+   "who": "heat_keeper",
+   "by": "crew_chief"
   },
   {
-   "at": 14878,
+   "at": 15500,
+   "do": "working",
+   "who": "heat_keeper"
+  },
+  {
+   "at": 15603,
+   "do": "spoke",
+   "who": "border_keeper",
+   "text": "இலங்கையுடனான கடல் எல்லை சுமார் 281 கி.மீ தொலைவில் உள்ளது. இந்தப் பயணம் அதற்கு அருகில் போகாது."
+  },
+  {
+   "at": 15626,
+   "do": "asked",
+   "who": "safety_watch",
+   "by": "crew_chief"
+  },
+  {
+   "at": 15654,
+   "do": "working",
+   "who": "safety_watch"
+  },
+  {
+   "at": 16103,
+   "do": "reading",
+   "who": "heat_keeper"
+  },
+  {
+   "at": 16519,
+   "do": "spoke",
+   "who": "sky_watcher",
+   "text": "இடி மின்னல். அதிகாலை 4:00 மணிக்கு இடியுடன் மழை வரலாம். வானத்தைக் கவனியுங்கள். 2.5 கி.மீ வரைதான் தெரியும். அதிகாலை 4:00 மணிக்கு மழை அல்லது மூடுபனி. மற்ற படகுகள் உங்களைப் பார்க்க மாட்டார்கள்."
+  },
+  {
+   "at": 16612,
+   "do": "reading",
+   "who": "record_keeper"
+  },
+  {
+   "at": 16974,
+   "do": "read",
+   "who": "heat_keeper",
+   "level": "go"
+  },
+  {
+   "at": 17200,
+   "do": "reading",
+   "who": "safety_watch"
+  },
+  {
+   "at": 17233,
+   "do": "read",
+   "who": "safety_watch",
+   "level": "stay"
+  },
+  {
+   "at": 17582,
+   "do": "read",
+   "who": "record_keeper",
+   "level": "go"
+  },
+  {
+   "at": 17999,
+   "do": "spoke",
+   "who": "heat_keeper",
+   "text": "காலை 10:30 மணிக்கு அதிகபட்சமாக 29°C போல உணர்வீர்கள். ஒருவருக்குக் குறைந்தது 5.5 லிட்டர் குடிநீர் எடுத்துச் செல்லுங்கள்: 20 நிமிடத்துக்கு ஒரு கோப்பை."
+  },
+  {
+   "at": 19309,
+   "do": "spoke",
+   "who": "record_keeper",
+   "text": "கடந்த 7 நாட்களில், 2 நாட்களுக்கு முன் சொன்ன காற்றுக் கணிப்பு சராசரியாக 4 கி.மீ/மணி தவறியது. ஒரு முறை காற்று சொன்னதை விட 19 கி.மீ/மணி அதிகமாக வந்தது. மீண்டும் அப்படி நடந்தால் இந்தப் பயணத்தில் காற்று 56 கி.மீ/மணி ஆகலாம். கண…"
+  },
+  {
+   "at": 22731,
    "do": "spoke",
    "who": "safety_watch",
    "text": "முராசு புயல், 2026 நவம்பர் 1 முதல் 4 வரை. இது அந்த நாட்களின் வானிலை. இன்றைய கடல் அல்ல. சென்னை, காசிமேடு. திங்கள் 2 அதிகாலை 4:00. போக வேண்டாம். இந்தப் பயணத்தின் ஒரு பகுதி இந்தப் படகுக்கு மிகவும் ஆபத்தானது. அலை 3.1 மீ வரை.…"
   },
   {
-   "at": 17739,
+   "at": 28914,
    "do": "spoke",
    "who": "crew_chief",
-   "text": "போக வேண்டாம். அலை 3.1 மீ வரை. காலை 11:00 மணிக்கு மிக உயரமான அலை சுமார் 5.7 மீ. காற்று 37 கி.மீ/மணி வரை. வானிலை மையங்கள் வேறுபடுகின்றன: காலை 11:00 மணிக்குக் காற்று 15 முதல் 37 கி.மீ/மணி வரை. If the engine stops at 7:30 am,…"
+   "text": "போக வேண்டாம். அலை 3.1 மீ வரை. காலை 11:00 மணிக்கு மிக உயரமான அலை சுமார் 5.7 மீ. உங்கள் படகின் அகலம் 1.98 மீ. அகலத்தை விட உயரமான அலை பக்கவாட்டில் உடைந்தால் படகு கவிழலாம். காற்று 37 கி.மீ/மணி வரை. வடமேற்கு திசையிலிருந்து. கா…"
   },
   {
-   "at": 20871,
+   "at": 30686,
    "do": "end",
-   "text": "போக வேண்டாம். அலை 3.1 மீ வரை. காலை 11:00 மணிக்கு மிக உயரமான அலை சுமார் 5.7 மீ. காற்று 37 கி.மீ/மணி வரை. வானிலை மையங்கள் வேறுபடுகின்றன: காலை 11:00 மணிக்குக் காற்று 15 முதல் 37 கி.மீ/மணி வரை. If the engine stops at 7:30 am, about 15 km out, the wind and current would carry the boat farther out to sea. After 12 hours it would be about 32 km from the shore. This is an estimate. Carry life jackets, water, phone in waterproof bag, anchor, extra fuel, light.",
+   "text": "போக வேண்டாம். அலை 5.7 மீ வரை எழலாம், அது உங்கள் 1.98 மீ அகலப் படகை பக்கவாட்டில் உடைக்கும் போது கவிழ்த்தலாம். காற்று 37 கி.மீ/மணி வரை, திடீர்க் காற்று 50 வரை. எல்லை: காற்று 35, திடீர்க் காற்று 50.\n\nபுறப்படும் முன் அதிகாரப்பூர்வ எச்சரிக்கையைப் பாருங்கள்.",
    "rule": "stay"
   }
  ]

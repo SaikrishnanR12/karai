@@ -57,7 +57,8 @@ export function forAgents(result, clock, { place, plan, now, past = false }) {
     ready_text: inBoth(clock, (w) => `${past ? `${w.t.past} ` : ""}${w.spoken(result, plan, now, place)}`),
     checks: result.checks.map(({ score, time, level, ...c }) => ({ ...c, result: { go: "within the limits", care: "take care", stay: "don't go" }[level], ...(time ? { at: at(time) } : {}) })), worst_values: { wind_kmh: result.worst.wind, gust_kmh: result.worst.gust, wave_m: result.worst.wave, highest_wave_m: result.worst.highest },
     hours_in_the_dark: result.dark_hours, hours_to_get_home: result.hours_home,
-    ...(result.turn ? { too_rough_from: at(result.turn.bad), start_for_home_by: at(result.turn.start) } : {}),
+    // On a day not to go, a time to turn for home would only sound like leave to try.
+    ...(result.turn ? { too_rough_from: at(result.turn.bad), ...(result.answer !== "stay" ? { start_for_home_by: at(result.turn.start) } : {}) } : {}),
     ...(result.centres ? { weather_centres: { compared: result.centres.count, lowest_wind_kmh: result.centres.low, highest_wind_kmh: result.centres.high, at: at(result.centres.time), used: "the highest" } } : {}),
     cyclone_list_read: result.storms_known, ...(result.missing.length ? { not_checked_no_data: result.missing } : {}), note: NOTE,
   };

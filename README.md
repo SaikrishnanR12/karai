@@ -26,23 +26,29 @@ It is an [open agentic website](https://github.com/cognizant-ai-labs/agentic-web
 - **Treats silence as the alarm.** Before leaving, the boat switches on Shore Watch. If nobody presses "I am back" by the time they set, the family's phones sound the siren by themselves, even if the boat's phone is dead, drowned or far out of range. [How it works](#when-there-is-no-signal).
 - **Sounds an alarm on the family's phones.** Each person opens their own link once. After that, one press in SOS sounds a siren, shows where the boat is, and tells the boat who has seen it. The Android app opens a red screen over the lock screen at full volume. This needs the relay below.
 - **Shows what changed.** After a question, or a move of the time bar, every value that changed blinks without disappearing. The chat opens only when someone asks for the detailed review.
-- **Shows its agents at work.** "Ask the whole crew" opens a board over the sea, where 13 agents light up as they are called and speak. With no AI account, the same button shows all eight lookouts' own checks of your trip, marked as made without AI, and "Watch the crew at work" plays back a real recorded run.
+- **Shows its agents at work.** "Ask the whole crew" opens a board over the sea, where 19 agents light up as they are called and speak. With no AI account, the same button shows all eleven lookouts' own checks of your trip, marked as made without AI, and "Watch the crew at work" plays back a real recorded run.
 - **Answers with nothing to set up.** Karai's own helper answers in the chat with no AI, no account and no cost. People with an AI account can hand the chat to the crew.
 
 ## The crew
 
-Thirteen agents. Each has one job and only the tools for that job.
+Nineteen agents. Each has one job and only the tools for that job.
 
 | Agent | Job | Can change |
 | --- | --- | --- |
 | `karai_guide` | Talks to the person, works the page and calls the agents a question needs. Opens SOS at once if someone may be in danger | The trip on the page. Changes to it can be undone |
-| `crew_chief` | Sends all eight lookouts and puts their reports together | Nothing |
+| `crew_chief` | Sends all eleven lookouts and puts their reports together | Nothing |
 | `wind_watcher`, `wave_watcher`, `sky_watcher`, `light_keeper`, `boat_checker`, `kit_packer` | Lookouts. Each reads one side of the trip and cannot hear the others | Nothing |
 | `drift_watcher` | Lookout. Estimates where the wind and current would carry the boat if its engine stopped | Nothing |
+| `border_keeper` | Lookout. How close the trip, or a dead engine's drift, comes to the sea border with Sri Lanka, from the points in the 1974 and 1976 agreements | Nothing |
+| `record_keeper` | Lookout. Checks the forecast itself: how far it missed here in the last 7 days, and what the same miss would do to this trip | Nothing |
+| `heat_keeper` | Lookout. How hot it will feel, and the drinking water each person needs | Nothing |
 | `safety_watch` | Lookout, "the doubter". Checks the trip again and looks only for reasons not to go | Nothing |
 | `sea_forecaster` | Finds better times and compares trips | Nothing |
 | `harbour_scout` | Checks the same trip from up to three harbours nearby | Nothing |
 | `family_helper` | Opens a shore link or Shore Watch for the person to send or start | Opens a window on the page. It sends and switches on nothing |
+| `money_keeper` | What the trip costs in fuel, and what waiting really costs, from the person's own numbers | The money form on the page |
+| `radio_helper` | Shows the exact words for a distress call, in English and Tamil, to learn on land | The radio words on the page. It sends nothing |
+| `drill_master` | Starts a pretend emergency set in the person's own trip. The page asks and marks the questions | The practice on the page. It calls nobody |
 
 ```
 you ── karai_guide ── crew_chief ──┬─ wind_watcher
@@ -52,15 +58,21 @@ you ── karai_guide ── crew_chief ──┬─ wind_watcher
               │                    ├─ boat_checker
               │                    ├─ drift_watcher
               │                    ├─ kit_packer
+              │                    ├─ border_keeper
+              │                    ├─ record_keeper
+              │                    ├─ heat_keeper
               │                    └─ safety_watch
-              └── sea_forecaster, harbour_scout, family_helper
+              └── sea_forecaster, harbour_scout, family_helper,
+                  money_keeper, radio_helper, drill_master
 ```
 
 A simple question goes to one agent. The whole crew is called only when someone asks for it.
 
 **The board is not an animation.** `js/crew.js` listens to the runtime's own trace events, so a card lights up only when that agent is really called. The recorded run in `data/crew-murasu.json` holds the same events from a real run, with its date and AI model.
 
-**The rules check the crew.** After the agents speak, the site compares their words with its fixed rules and shows both. If the visitor then changes the trip, the board says that its reports belong to the old one. While the crew works, every lookout reads the trip on the page: in a test, an agent made up a date for one of them. In one test a small model skipped every lookout and made up all eight reports, saying "you can go" in a cyclone. Now, if no lookout reported, or the agents are less careful than the rules, the site strikes the answer out and says not to use it (`judge` in `js/duties.js`).
+**The page keeps agents from making things up.** In tests, one agent filled in a fuel price nobody gave, one made up a boat's name, and one wrote its own emergency questions. Now the page looks for each number and name in the visitor's own messages and leaves out the rest (`js/heard.js`), and it asks and marks every practice question itself. If an AI's Tamil comes out broken, the page takes it away and shows its own checked words.
+
+**The limits check the crew.** After the agents speak, the site compares their words with its set limits and shows both. If the visitor then changes the trip, the board says that its reports belong to the old one. While the crew works, every lookout reads the trip on the page: in a test, an agent made up a date for one of them. In one test a small model skipped every lookout and made up all eight reports, saying "you can go" in a cyclone. Now, if no lookout reported, or the agents are less careful than the rules, the site strikes the answer out and says not to use it (`judge` in `js/duties.js`).
 
 **The answer never comes from AI.** It comes from fixed rules in `js/checks.js`. Agents can explain it, but no action lets them change it. Every result also carries the site's own sentences in both languages, because in testing a small model wrote broken Tamil on its own.
 
@@ -161,7 +173,9 @@ There are no accounts and no tracking. Family numbers for SOS stay on the phone.
 
 ## Credits
 
-- Forecasts: [Open-Meteo](https://open-meteo.com/), CC BY 4.0, from ECMWF, NOAA, DWD and Météo-France. Cyclones: [GDACS](https://www.gdacs.org/).
+- Forecasts, past forecasts and heat: [Open-Meteo](https://open-meteo.com/), CC BY 4.0, from ECMWF, NOAA, DWD and Météo-France. Cyclones: [GDACS](https://www.gdacs.org/).
+- Sea border: the India and Sri Lanka agreements of 1974 and 1976, checked against [Marine Regions](https://www.marineregions.org/). It is for planning, not for steering.
+- Order of a radio call: [UK Maritime and Coastguard Agency](https://www.gov.uk/government/publications/gmdss-sea-areas-and-procedures-for-small-boat-users/gmdss-vhf-dsc-procedures-for-small-boat-users). Drinking water in heat: [OSHA](https://www.osha.gov/heat-exposure/water-rest-shade).
 - Agent runtime in `runtime/`: Cognizant AI Lab, Apache 2.0, used unchanged.
 - The shape of the crew: one leader and several agents with one viewpoint each, from the "Six Thinking Hats" network in [neuro-san-studio](https://github.com/cognizant-ai-lab/neuro-san-studio) (Apache 2.0). Fixed rules checking an AI's last words: [VoyageGuard](https://github.com/wenboxia/VoyageGuard) (MIT). Ideas only, no code was copied.
 - `vendor/three/`: three.js, MIT. Import paths were edited.

@@ -1,7 +1,7 @@
 // Keeps the page itself on the phone, so SOS opens with no internet. The newest version always wins
 // when there is a connection. Forecasts are never kept: an old sea must not look like today's.
-const KEEP = "karai-13";
-const CORE = ["./", "styles.css", "site.js", "favicon.svg", "family.html", "carry.html", "js/alarm.js", "js/app.js", "js/ask.js", "js/carry.js", "js/checks.js", "js/clock.js", "js/crew.js", "assets/sea.jpg", "js/duties.js", "js/drift.js", "js/family.js", "js/forecast.js", "js/helper.js", "js/places.js", "js/reads.js", "js/sea-view.js", "js/sos.js", "js/signal.js", "js/lib/qrcode.js", "js/timeline.js", "js/trip.js", "js/voice.js", "js/words.js", "fonts/anek-tamil-latin-wdth-normal.woff2", "fonts/anek-tamil-tamil-wdth-normal.woff2"];
+const KEEP = "karai-14";
+const CORE = ["./", "styles.css", "site.js", "favicon.svg", "family.html", "carry.html", "js/alarm.js", "js/app.js", "js/ask.js", "js/bench.js", "js/border.js", "js/carry.js", "js/checks.js", "js/clock.js", "js/crew.js", "assets/sea.jpg", "js/duties.js", "js/drift.js", "js/drill.js", "js/extras.js", "js/family.js", "js/forecast.js", "js/heard.js", "js/helper.js", "js/places.js", "js/reads.js", "js/sea-view.js", "js/sos.js", "js/signal.js", "js/lib/qrcode.js", "js/timeline.js", "js/trip.js", "js/voice.js", "js/words.js", "fonts/anek-tamil-latin-wdth-normal.woff2", "fonts/anek-tamil-tamil-wdth-normal.woff2"];
 
 self.addEventListener("install", (event) => { self.skipWaiting(); event.waitUntil(caches.open(KEEP).then((kept) => kept.addAll(CORE))); });
 self.addEventListener("activate", (event) => event.waitUntil(caches.keys().then((names) => Promise.all(names.filter((n) => n.startsWith("karai-") && n !== KEEP).map((n) => caches.delete(n)))).then(() => self.clients.claim())));
